@@ -1,0 +1,90 @@
+{
+  "status": "complete",
+  "expected_runs_per_configuration": 3,
+  "configuration_count": 1,
+  "successful_runs": 3,
+  "failed_runs": 0,
+  "configurations": [
+    {
+      "name": "batching-enabled-2000-rps",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "batching-enabled-2000-rps",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "batching-enabled-2000-rps/run-1/requests.csv",
+          "metadata": "batching-enabled-2000-rps/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 10.65100000000001,
+            "p95": 11.790999999999997,
+            "p99": 12.104000000000013
+          },
+          "throughput_requests_per_second": 1959.6431097968436,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "batching-enabled-2000-rps",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "batching-enabled-2000-rps/run-2/requests.csv",
+          "metadata": "batching-enabled-2000-rps/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 10.671000000000006,
+            "p95": 11.62299999999999,
+            "p99": 12.037999999999997
+          },
+          "throughput_requests_per_second": 1959.885072339358,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "batching-enabled-2000-rps",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "batching-enabled-2000-rps/run-3/requests.csv",
+          "metadata": "batching-enabled-2000-rps/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 10.69399999999996,
+            "p95": 11.643,
+            "p99": 12.014999999999986
+          },
+          "throughput_requests_per_second": 1959.1401725610665,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 10.671000000000006,
+            "minimum": 10.65100000000001,
+            "maximum": 10.69399999999996,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 11.643,
+            "minimum": 11.62299999999999,
+            "maximum": 11.790999999999997,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 12.037999999999997,
+            "minimum": 12.014999999999986,
+            "maximum": 12.104000000000013,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 1959.6431097968436,
+          "minimum": 1959.1401725610665,
+          "maximum": 1959.885072339358,
+          "sample_count": 3
+        }
+      }
+    }
+  ]
+}

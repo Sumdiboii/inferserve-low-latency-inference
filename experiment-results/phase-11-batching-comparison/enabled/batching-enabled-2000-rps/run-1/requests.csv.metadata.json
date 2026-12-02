@@ -1,0 +1,71 @@
+{
+  "run_timestamp_utc": "2026-12-02T09:23:33Z",
+  "traffic_pattern": "fixed-rate",
+  "mode": "open_loop",
+  "transport": "http",
+  "request_count": 1100,
+  "warmup_count": 100,
+  "duration_seconds": 0.560601,
+  "configured_rate_per_second": 2000.0,
+  "scheduled_duration_seconds": 0.5495,
+  "poisson_seed": null,
+  "concurrency": 16,
+  "completion_polling_interval_ms": 10,
+  "http_host": "127.0.0.1",
+  "http_port": 18411,
+  "cpu_architecture": "x86_64",
+  "cpu_model": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "logical_cpu_count": 12,
+  "process_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "kernel_version": "7.0.0-38-generic",
+  "system_load_start": {
+    "1_minute": 1.255371,
+    "5_minutes": 1.141113,
+    "15_minutes": 1.05957
+  },
+  "system_load_end": {
+    "1_minute": 1.255371,
+    "5_minutes": 1.141113,
+    "15_minutes": 1.05957
+  },
+  "cgroup_cpu_quota_us": null,
+  "cgroup_cpu_period_us": null,
+  "cgroup_cpu_limit": null,
+  "backend_identity": "ONNX Runtime CPU",
+  "server_configuration": {
+    "backend": "onnx",
+    "executable": "build/release-validation/inferserve",
+    "executable_sha256": "586685021f10d2f00d8a18252ff35d3448069cee3795eb8a27b1dc03acbcc909",
+    "model": "tests/data/identity_dynamic_batch_2.onnx",
+    "model_sha256": "80223003d94fd150e521a10383ed582a2e290e4991e315dbde100a702ee60b47",
+    "max_batch_size": 8,
+    "max_batch_delay_ms": 5
+  },
+  "build": {
+    "compiler": "GCC 15.2.0",
+    "cxx_standard": 202002,
+    "operating_system": "Linux"
+  },
+  "server_configuration_status": "declared in experiment configuration; listening server process not verified",
+  "load_generator_executable_sha256": "e3f8606a9599b516d94a43e07044c650c844f8d37d2f6f9a9d9ec7f890eaf5b9",
+  "provenance_schema_version": 1,
+  "source_revision": "48a5e0493a631e88d44169ecd5d738273a9a1074",
+  "source_tree_dirty": false,
+  "source_state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_untracked_files": [],
+  "experiment_config_sha256": "c9fd28e2c09c9c597ed13651dc55d32c5b825068e6a67512138347f9d38cdc93",
+  "run_configuration_sha256": "23d2d3f4dc84f91e75e8d7039aeea204b331214c4cad6232fbf7734f15a27ff9"
+}

@@ -1,0 +1,23 @@
+{
+  "server": {
+    "backend": "onnx",
+    "executable": "build/release-validation/inferserve",
+    "model": "tests/data/identity_dynamic_batch_2.onnx",
+    "max_batch_size": 1,
+    "max_batch_delay_ms": 0
+  },
+  "runs": [
+    {
+      "name": "batching-disabled-2000-rps",
+      "pattern": "fixed-rate",
+      "count": 1100,
+      "rate": 2000,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "http": {
+        "host": "127.0.0.1",
+        "port": 18410
+      }
+    }
+  ]
+}

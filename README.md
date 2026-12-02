@@ -570,6 +570,19 @@ median latency was about 11 ms. These are local results for this model and
 workload, not a server capacity limit. Full results and CSVs:
 [`phase-10-release-1ms-open-vs-closed-decoupled/RESULTS.md`](experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/RESULTS.md).
 
+### Phase 11 — controlled batching comparison
+
+A matched Release run at 2,000 requests/sec reliably formed batches: 2,988 of
+3,000 measured requests belonged to size-eight batches. The identity-model
+comparison did not show a batching benefit: the enabled condition had about
+2% lower generator-observed goodput and higher client-observed latency, with
+about 1.76 ms mean batch-formation time. The 10 ms HTTP polling interval
+contributes to client latency, so the full end-to-end difference should not be
+attributed to server batching alone. This is a local three-repetition
+comparison, not a general performance or capacity claim. Methodology, stage
+timings, configuration, metadata, and raw CSVs:
+[`phase-11-batching-comparison/RESULTS.md`](experiment-results/phase-11-batching-comparison/RESULTS.md).
+
 ### Consolidated interpretation
 
 InferServe's experiments show that queueing and batching policy can dominate
@@ -642,6 +655,8 @@ Checked-in configurations are available for:
 - [`phase-10-4-revised-delay-1ms.json`](experiments/phase-10-4-revised-delay-1ms.json)
 - [`phase-10-release-1ms-open-vs-closed.json`](experiments/phase-10-release-1ms-open-vs-closed.json)
 - [`phase-10-release-1ms-open-vs-closed-decoupled.json`](experiments/phase-10-release-1ms-open-vs-closed-decoupled.json)
+- [`phase-11-batching-disabled.json`](experiments/phase-11-batching-disabled.json)
+- [`phase-11-batching-enabled.json`](experiments/phase-11-batching-enabled.json)
 
 The runner supports `--load-generator` and `--output-dir` overrides. Newly
 generated summaries contain absolute `csv` and `metadata` path strings because
