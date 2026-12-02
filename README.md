@@ -71,6 +71,12 @@ and which conclusions the available measurements can actually support. The
 scope is a transparent single-machine research and engineering harness, not a
 claim of production capacity.
 
+The most accurate framing is a **single-machine inference-serving systems
+prototype and measurement harness**. It demonstrates admission, batching,
+queueing, backpressure, and workload-generation mechanics; the archived Phase
+10 numbers are local observations, not proof of production capacity or a
+general batching speedup.
+
 ## Key capabilities
 
 | Capability | What it provides |
@@ -334,8 +340,9 @@ confusing admission with completed inference.
 ### Workload modes
 
 - **Open-loop:** fixed-rate arrivals are scheduled independently of earlier
-  completions. Four load-generator workers send requests; when the pending
-  client queue is busy, actual send time can lag the schedule.
+  completions. Four load-generator workers start request callbacks; when all
+  workers are busy, callback dispatch can lag the schedule before HTTP transport
+  begins.
 - **Closed-loop:** one request is outstanding at a time. The next request is
   scheduled only after the previous request's completion result is observed.
   Its effective offered rate therefore falls when latency rises.
@@ -351,17 +358,19 @@ confusing admission with completed inference.
 | Metric | Definition and interpretation |
 | --- | --- |
 | Completion latency | `completion_ms - scheduled_arrival_ms` for successful dispatched measured requests. This is client-observed end-to-end latency, including client scheduling, TCP setup/teardown, admission, polling, and detection delay. |
-| Backend time | Not exported in Phase 10 CSVs. Completion latency must not be described as pure model execution time. |
+| Server stage times | New runs export server admission-queue wait, batch-formation wait, dispatch-queue wait, and backend execution duration in nanoseconds, plus the actual batch size, per request. These are server-measured intervals; they do not include client-side scheduling or HTTP/polling time. |
+| Backend time | The `server_execution_ns` CSV field measures the backend call interval, not the full request latency. The Phase 10 archived CSVs predate this instrumentation and do not contain it. |
 | Throughput | Successful dispatched measured requests divided by the generator's measured completion window; it is not a server-side counter. |
-| Dispatch lag | `actual_send_ms - scheduled_arrival_ms` at the load generator. It includes client scheduling/transport effects and is not a direct server queue-time measurement. |
+| Client dispatch lag | `actual_send_ms - scheduled_arrival_ms`. Despite the historical column name, `actual_send_ms` is recorded immediately before the request callback; for HTTP it precedes DNS/connect/send. It measures load-generator dispatch delay, not server queue time or exact wire-send time. |
 | Success | A request whose completion result reports successful inference. HTTP 202 alone means admission. |
 | Rejection/failure | HTTP rejection, terminal failure, or other unsuccessful result recorded separately from successful throughput. |
 | Undispatched | A request never sent by the load generator, for example because its pending client queue was full. |
 
 The plots and CSV semantics are documented in
-[`docs/BENCHMARK_PLOTS.md`](docs/BENCHMARK_PLOTS.md). The benchmark artifacts do
-not export a per-request batch identifier or batch-size distribution, so actual
-batch aggregation cannot be verified from Phase 10 results.
+[`docs/BENCHMARK_PLOTS.md`](docs/BENCHMARK_PLOTS.md). New request CSVs export
+actual batch size and server stage timings. Existing Phase 10 artifacts were
+generated before that instrumentation and cannot be retroactively used to
+confirm batch composition or separate server time from client-observed time.
 
 ### Coordinated omission
 
@@ -396,10 +405,12 @@ were fixed-rate open-loop.
 | ONNX on | 1.084 (0.905–1.191) | 12.293 (11.951–13.038) | 17.056 (15.444–17.783) | 500.220 (500.177–500.282) |
 
 The ONNX workload sustained approximately the offered rate. Synthetic runs
-were unstable below 500 RPS, and batching-on versus batching-off overlapped.
+completed below 500 RPS, but the archived data cannot establish server
+saturation because client concurrency and completion polling are confounds.
+Batching-on versus batching-off overlapped.
 The ONNX tail medians were slightly lower with batching enabled, but the
-artifacts do not prove a large batching effect because formed batch sizes were
-not exported.
+archived artifacts do not prove a batching effect because formed batch sizes
+were not exported.
 
 Details and raw artifacts: [`phase-10-1/RESULTS.md`](experiment-results/phase-10-1/RESULTS.md), [`phase-10-1/`](experiment-results/phase-10-1/).
 
@@ -424,8 +435,8 @@ formation delay is 0, 1, or 5 ms?
 Under this workload, waiting to form batches coincided with much higher
 completion latency and lower completed-request throughput. The experiment does
 not establish a generally optimal delay or prove that formed batches changed,
-because batch composition was not exported and only three repetitions were
-used.
+because batch composition was not exported for these archived runs and only
+three repetitions were used.
 
 Details: [`phase-10-2/RESULTS.md`](experiment-results/phase-10-2/RESULTS.md).
 
@@ -512,16 +523,33 @@ Details and revised artifacts: [`phase-10-4/revised-delay-1ms/RESULTS.md`](exper
 
 ![Phase 10.4 revised throughput](experiment-results/phase-10-4/revised-delay-1ms/throughput.svg)
 
+### Instrumented Phase 10 rerun
+
+The instrumented rerun preserved the historical Phase 10 artifacts and added
+actual batch size plus server admission-queue, batch-formation, dispatch-queue,
+and backend execution intervals to new CSVs. Under 500 RPS open-loop traffic
+with a 1 ms batch delay, batches were mostly size four, while median client
+dispatch lag was about 483 ms and measured server admission-queue wait and
+backend execution were each below 0.1 ms on average. This points to generator
+dispatch delay—not hundreds of milliseconds of server queueing—as the main
+source of the large observed latency in that configuration. These findings
+apply to this Debug build, model, and local workload only.
+
+The delay-0 offered-load sweep tracked up to 3,000 RPS but showed run-to-run
+tail variability and does not establish a general capacity limit. Full
+methodology and results: [`phase-10-instrumented/RESULTS.md`](experiment-results/phase-10-instrumented/RESULTS.md).
+
 ### Consolidated interpretation
 
 InferServe's experiments show that queueing and batching policy can dominate
 client-observed completion latency even when the backend model itself is
-small. They also show why workload generation is part of measurement design:
-open-loop traffic preserves an independent arrival schedule, while closed-loop
-traffic reduces offered load as responses slow. The evidence is strongest as a
-comparison of mechanisms and observed behavior under fixed local conditions;
-it does not establish a universal batching policy, production capacity, or
-general saturation threshold.
+small, but the instrumented rerun shows client-generator dispatch can also
+dominate the measured latency. The experiments show why workload generation is
+part of measurement design: open-loop traffic preserves an independent arrival
+schedule, while closed-loop traffic reduces offered load as responses slow. The
+evidence is strongest as a comparison of mechanisms and observed behavior under
+fixed local conditions; it does not establish a universal batching policy,
+production capacity, or general saturation threshold.
 
 ## Reproducing the experiments
 
@@ -674,7 +702,7 @@ claims about production performance or superiority over other serving systems.
 | Decision | Benefit | Tradeoff |
 | --- | --- | --- |
 | Bounded queues | Backpressure is explicit and memory growth is bounded. | Requests can be rejected or become terminal queue-full failures under pressure. |
-| Dynamic batching | Compatible requests can share one backend call. | Waiting for a batch can increase completion latency; batch composition is not exported in current artifacts. |
+| Dynamic batching | Compatible requests can share one backend call. | Waiting for a batch can increase completion latency; archived runs lack batch composition, while new CSVs export actual batch size. |
 | Separate dispatch queue | Decouples batch formation from worker execution. | Adds another bounded queue and another overload boundary. |
 | Worker pool with one shared backend | Avoids duplicate model/session ownership and keeps scheduling separate from inference. | Backend concurrency must be safe, and the current runtime uses one worker. |
 | Backend abstraction | Synthetic and ONNX behavior can use the same serving path. | Synthetic work is not evidence of model performance. |
@@ -688,14 +716,16 @@ claims about production performance or superiority over other serving systems.
 - The project targets CPU inference on one machine; there is no GPU backend,
   distributed serving, model repository, autoscaling, or production
   orchestration.
-- Phase 10 CSV and metadata artifacts do not export batch-size distributions or
-  per-request batch membership, so configured batch limits are not proof that
-  larger batches formed.
-- Backend execution time and server-only queue intervals are not directly
-  available in the benchmark artifacts. Completion latency is client-observed.
+- Archived Phase 10 CSV and metadata artifacts do not export actual batch sizes
+  or server stage timings, so those historical results cannot prove which batch
+  sizes formed or isolate server time.
+- New request CSVs include per-request batch size and server queue, batch,
+  dispatch, and execution intervals. They still do not provide server CPU
+  utilization or an independently sampled server-side throughput counter.
 - HTTP connection setup/teardown and completion polling contribute to latency.
-- Dispatch lag is measured at the load generator's send boundary and includes
-  client scheduling/transport effects.
+- Dispatch lag measures client callback-dispatch delay. In current CSVs,
+  `actual_send_ms` is callback start immediately before HTTP transport, not an
+  actual socket-send timestamp.
 - Phase 10.3 observed higher latency/dispatch-lag variability at high rates but
   did not establish a clear throughput plateau or definitive saturation point.
 - Phase 10.4 is a mechanism-level coordinated-omission comparison, not a
@@ -714,7 +744,7 @@ claims about production performance or superiority over other serving systems.
 | Completed | Phase 10: batching comparison, batching-delay experiment, offered-load sweep, and open-loop/closed-loop mechanism comparison. |
 | Optional / skipped | Phase 11 profiling: skipped because the environment did not permit perf hardware-counter or sampling profiling. |
 | Completed | Phase 12 documentation and reproducibility work, including setup guidance, portability corrections, architecture/methodology documentation, and this final README. |
-| Future work | Export batch-size distributions and server-side timing, add broader models and backends, study longer and controlled saturation workloads, and evaluate distributed deployment. |
+| Future work | Export server-side throughput and resource utilization, add broader models and backends, study longer and controlled saturation workloads, and evaluate distributed deployment. |
 
 ## AI disclosure
 

@@ -22,7 +22,8 @@ void CompletionRegistry::record_pending(RequestId request_id)
     pending_[request_id.value()] = CompletionRecord{};
 }
 
-void CompletionRegistry::record_terminal(RequestId request_id, Status status, std::string error)
+void CompletionRegistry::record_terminal(RequestId request_id, Status status, std::string error,
+                                         CompletionDiagnostics diagnostics)
 {
     const std::lock_guard lock(mutex_);
     evict_expired();
@@ -34,6 +35,7 @@ void CompletionRegistry::record_terminal(RequestId request_id, Status status, st
     record.status = status;
     record.completed_at = now;
     record.error = std::move(error);
+    record.diagnostics = std::move(diagnostics);
     if (terminal_.find(request_id.value()) != terminal_.end()) {
         terminal_[request_id.value()] = record;
         const auto existing = std::find_if(

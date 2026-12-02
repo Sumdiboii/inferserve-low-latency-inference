@@ -24,6 +24,8 @@ TEST(BenchmarkMetadata, WritesRunConfigurationAndExplicitUnavailableValues)
     metadata.scheduled_duration_seconds = 1.8;
     metadata.http_host = "localhost";
     metadata.http_port = 8080;
+    metadata.concurrency = 4;
+    metadata.completion_polling_interval_ms = 10;
     metadata.cpu_architecture = "x86_64";
     metadata.cpu_model = "Test CPU";
     metadata.logical_cpu_count = 8;
@@ -47,6 +49,8 @@ TEST(BenchmarkMetadata, WritesRunConfigurationAndExplicitUnavailableValues)
     EXPECT_NE(json.find("\"configured_rate_per_second\": 5.000000"), std::string::npos);
     EXPECT_NE(json.find("\"http_host\": \"localhost\""), std::string::npos);
     EXPECT_NE(json.find("\"http_port\": 8080"), std::string::npos);
+    EXPECT_NE(json.find("\"concurrency\": 4"), std::string::npos);
+    EXPECT_NE(json.find("\"completion_polling_interval_ms\": 10"), std::string::npos);
     EXPECT_NE(json.find("\"cpu_architecture\": \"x86_64\""), std::string::npos);
     EXPECT_NE(json.find("\"cpu_model\": \"Test CPU\""), std::string::npos);
     EXPECT_NE(json.find("\"logical_cpu_count\": 8"), std::string::npos);
@@ -78,6 +82,7 @@ TEST(BenchmarkMetadata, EscapesStringsAndRepresentsOptionalConfigurationAsNull)
     EXPECT_NE(json.find("\"scheduled_duration_seconds\": null"), std::string::npos);
     EXPECT_NE(json.find("\"poisson_seed\": null"), std::string::npos);
     EXPECT_NE(json.find("\"concurrency\": null"), std::string::npos);
+    EXPECT_NE(json.find("\"completion_polling_interval_ms\": null"), std::string::npos);
     EXPECT_NE(json.find("\"http_host\": null"), std::string::npos);
     EXPECT_NE(json.find("\"http_port\": null"), std::string::npos);
     EXPECT_NE(json.find("\"cpu_architecture\": null"), std::string::npos);

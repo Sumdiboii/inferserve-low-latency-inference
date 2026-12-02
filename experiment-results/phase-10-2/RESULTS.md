@@ -63,11 +63,11 @@ and machine load and runtime scheduling can affect these measurements.
 
 ## Limitations and caveats
 
-The CSV and metadata formats do not export the dispatched batch-size
-distribution or per-request batch size. Actual batch aggregation was therefore
-not measured or confirmed, despite the maximum batch size being set to 8. The
-experiment compares configured maximum delay, but cannot attribute the
-observed differences to a measured change in formed batch sizes.
+These archived CSVs do not contain per-request batch size or server-stage
+timings. Actual batch aggregation was therefore not measured or confirmed,
+despite the maximum batch size being set to 8. New runs export those fields,
+but that instrumentation cannot retroactively attribute these observed
+differences to a measured change in formed batch sizes.
 
 Throughput is the existing runner's completed-request estimate over its
 measured arrival/completion window, not a server-side throughput counter.

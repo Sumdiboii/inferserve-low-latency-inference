@@ -12,7 +12,6 @@
 namespace inferserve::load_generator {
 namespace {
 
-constexpr std::size_t kOpenLoopWorkerCount = 4;
 constexpr std::size_t kPendingRequestCapacity = 1024;
 
 struct ScheduledRequest {

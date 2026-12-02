@@ -144,6 +144,21 @@ std::string response(int status, std::string_view reason, std::string_view body)
            std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + std::string(body);
 }
 
+std::string diagnostics_json(const CompletionDiagnostics& diagnostics)
+{
+    const auto value_or_null = [](const auto& value) {
+        return value.has_value() ? std::to_string(value->count()) : std::string("null");
+    };
+    const std::string batch_size = diagnostics.batch_size.has_value()
+        ? std::to_string(*diagnostics.batch_size)
+        : "null";
+    return ",\"batch_size\":" + batch_size +
+        ",\"queue_wait_ns\":" + value_or_null(diagnostics.queue_wait) +
+        ",\"batch_wait_ns\":" + value_or_null(diagnostics.batch_wait) +
+        ",\"dispatch_wait_ns\":" + value_or_null(diagnostics.dispatch_wait) +
+        ",\"execution_ns\":" + value_or_null(diagnostics.execution);
+}
+
 bool receive_more(int client,
                   std::array<char, 2048>& buffer,
                   std::string& request,
@@ -276,7 +291,8 @@ void handle_client(int client,
                 } else if (record->status.has_value() && *record->status == Status::Success) {
                     send_all(client, response(200, "OK",
                                               "{\"request_id\":" + std::to_string(request_id_value) +
-                                              ",\"state\":\"terminal\",\"status\":\"success\"}"));
+                                              ",\"state\":\"terminal\",\"status\":\"success\"" +
+                                              diagnostics_json(record->diagnostics) + "}"));
                 } else {
                     const std::string status_name =
                         record->status.has_value()
@@ -299,7 +315,8 @@ void handle_client(int client,
                     send_all(client, response(http_status, reason,
                                               "{\"request_id\":" + std::to_string(request_id_value) +
                                               ",\"state\":\"terminal\",\"status\":\"" + status_name +
-                                              "\",\"error\":\"" + record->error + "\"}"));
+                                              "\",\"error\":\"" + record->error + "\"" +
+                                              diagnostics_json(record->diagnostics) + "}"));
                 }
             }
         }

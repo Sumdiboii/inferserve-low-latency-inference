@@ -14,18 +14,21 @@ configuration ran three repetitions.
 Every run completed all 1,000 measured requests successfully. There were no
 failed, rejected, terminal-failure, or undispatched measured requests.
 
-The 500 RPS Synthetic runs were unstable and saturated below the offered
-rate: throughput was approximately 332–346 req/s and tail latency was roughly
-850–1,023 ms. Synthetic batching-off and batching-on produced overlapping
-run ranges and no clear batching benefit.
+The 500 RPS Synthetic runs completed approximately 332–346 req/s with tail
+latency roughly 850–1,023 ms. This is below the offered rate, but these results
+do not establish server saturation: the four client workers block until
+completion, completion uses 10 ms polling, and the archived runs lack
+server-stage timings. Synthetic batching-off and batching-on produced
+overlapping run ranges and no clear batching benefit.
 
 The ONNX runs were stable and sustained approximately 500 req/s in all runs.
 Batching-on slightly improved p95/p99 median tail latency, with overlapping
 individual-run ranges. Differences are small and should not be interpreted as
 a large or proven batching effect.
 
-Actual batch aggregation cannot be verified from the existing artifacts:
-the runtime records a dispatched-batch-size distribution internally, but
-those metrics and per-request batch size are not exported in the CSV or
-metadata. The max-batch-size setting is therefore an enabled/disabled
+Actual batch aggregation cannot be verified from these archived artifacts:
+the runtime recorded a dispatched-batch-size distribution internally, but
+per-request batch size and server-stage timings were not exported at the time.
+The load generator now exports those fields in new runs; this does not change
+or retroactively instrument these results. The max-batch-size setting is therefore an enabled/disabled
 experiment setup, not direct evidence that batches larger than one formed.

@@ -118,12 +118,18 @@ not backend execution time. Backend execution and internal queue intervals are
 not exported in the Phase 10 CSV format.
 
 In open-loop mode, arrivals are scheduled independently of earlier
-completions. The four HTTP workers may send late when their pending work is
-busy; `dispatch_lag_ms` records actual send time minus scheduled arrival and
-therefore includes client scheduling and transport effects as well as pressure
-visible at the client. In closed-loop mode, one request is sent and completed
-before the next is scheduled, so its effective offered rate falls as
-completion latency rises. The two modes are not rate-matched workloads.
+completions. The four load-generator workers can become busy; `actual_send_ms`
+is recorded immediately before the request callback, so `dispatch_lag_ms`
+measures client callback-dispatch delay before HTTP DNS/connect/send. It is not
+a wire-send timestamp or server queue measurement. In closed-loop mode, one
+request is sent and completed before the next is scheduled, so its effective
+offered rate falls as completion latency rises. The two modes are not
+rate-matched workloads.
+
+New instrumented request CSVs also record actual formed batch size and the
+server admission-queue, batch-formation, dispatch-queue, and backend execution
+intervals. These local server measurements do not include HTTP handling,
+client-side dispatch, or completion polling.
 
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the

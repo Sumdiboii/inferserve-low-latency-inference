@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstddef>
 #include <deque>
 #include <mutex>
 #include <optional>
@@ -16,11 +17,20 @@ enum class CompletionState {
     Terminal,
 };
 
+struct CompletionDiagnostics {
+    std::optional<std::size_t> batch_size;
+    std::optional<std::chrono::nanoseconds> queue_wait;
+    std::optional<std::chrono::nanoseconds> batch_wait;
+    std::optional<std::chrono::nanoseconds> dispatch_wait;
+    std::optional<std::chrono::nanoseconds> execution;
+};
+
 struct CompletionRecord {
     CompletionState state = CompletionState::Pending;
     std::optional<Status> status;
     std::optional<TimePoint> completed_at;
     std::string error;
+    CompletionDiagnostics diagnostics;
 };
 
 class CompletionRegistry {
@@ -33,7 +43,8 @@ public:
     }
 
     void record_pending(RequestId request_id);
-    void record_terminal(RequestId request_id, Status status, std::string error = {});
+    void record_terminal(RequestId request_id, Status status, std::string error = {},
+                         CompletionDiagnostics diagnostics = {});
     [[nodiscard]] std::optional<CompletionRecord> get(RequestId request_id);
     void evict_expired();
 

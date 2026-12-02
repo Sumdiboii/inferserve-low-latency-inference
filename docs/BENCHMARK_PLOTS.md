@@ -13,7 +13,8 @@ When `--csv results.csv` is supplied to the load generator, it also writes
 `results.csv.metadata.json` with the run configuration and available local
 build/runtime information. It includes pattern, open/closed-loop mode, transport,
 request count, actual execution duration, scheduled duration (open-loop), target
-rate and Poisson seed where applicable, closed-loop concurrency, HTTP destination,
+rate and Poisson seed where applicable, load-generator concurrency limit,
+completion polling sleep interval for HTTP runs, HTTP destination,
 UTC start time, compiler, C++ standard, and OS. `backend_identity` and
 `server_configuration` are `null` because the client cannot reliably discover
 them; null rate, seed, concurrency, or destination values mean not applicable or
@@ -49,28 +50,34 @@ not pure inference execution latency.
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for
-successful dispatched measured requests. It does not report backend execution
-time or a server-only queueing interval. Throughput is the number of those
+successful dispatched measured requests. Server execution and pipeline
+intervals are available in the added CSV fields but are not what the latency
+plot summarizes. Throughput is the number of those
 successful dispatched measured requests divided by the generator's measured
 completion window. Warmup rows are excluded from both calculations. Failure,
 HTTP rejection, terminal failure, and undispatched requests are retained in the
 CSV and should be reported separately rather than counted as successful
 throughput.
 
-`dispatch_lag_ms` is the load generator's actual-send time minus scheduled
-arrival time. It is a client-side scheduling/transport indicator and is not a
-direct measurement of server queue delay. Open-loop arrivals continue to be
-scheduled independently of completions; closed-loop runs wait for one
+`dispatch_lag_ms` is `actual_send_ms` minus scheduled arrival time. Despite the
+historical field name, `actual_send_ms` is recorded immediately before the
+request callback; for HTTP, it precedes DNS, connect, and socket send. The value
+is a client callback-dispatch delay, not a wire-send timestamp or a direct
+measurement of server queue delay. Open-loop arrivals continue to be scheduled
+independently of completions; closed-loop runs wait for one
 completion before issuing the next request, so their effective rate changes as
 latency changes. This is the coordinated-omission mechanism discussed in
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) and Phase 10.4, not a rate-matched
 throughput comparison.
 
-The Phase 10 artifacts do not export batch-size distributions or per-request
-batch membership. The plots therefore cannot verify batch aggregation, backend
-execution time, or a causal saturation threshold. In particular, Phase 10.3's
-higher-rate latency variability should not be read as proof of a throughput
-plateau.
+New CSVs include `server_batch_size`, `server_queue_wait_ns`,
+`server_batch_wait_ns`, `server_dispatch_wait_ns`, and `server_execution_ns`.
+These per-request fields separate server pipeline intervals from client-observed
+end-to-end latency. The archived Phase 10 CSVs predate those fields and cannot
+verify batch aggregation or isolate server time. Neither the old nor new
+artifacts alone establish a causal saturation threshold; in particular, Phase
+10.3's higher-rate latency variability should not be read as proof of a
+throughput plateau.
 
 New summaries produced by `scripts/run_experiment.py` contain absolute `csv`
 and `metadata` paths because the runner resolves the output directory. Those

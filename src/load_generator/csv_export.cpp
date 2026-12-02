@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iomanip>
 #include <ostream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -34,6 +35,14 @@ void write_csv_field(std::ostream& output, std::string_view value)
     output << '"';
 }
 
+template <typename Value>
+void write_optional(std::ostream& output, const std::optional<Value>& value)
+{
+    if (value.has_value()) {
+        output << *value;
+    }
+}
+
 }  // namespace
 
 void write_records_csv(std::ostream& output, const std::vector<RequestTimestamps>& records,
@@ -43,7 +52,7 @@ void write_records_csv(std::ostream& output, const std::vector<RequestTimestamps
     const auto original_flags = output.flags();
     const auto original_precision = output.precision();
 
-    output << "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure\n";
+    output << "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns\n";
     output << std::fixed << std::setprecision(3);
     for (std::size_t index = 0; index < records.size(); ++index) {
         const auto& record = records[index];
@@ -58,7 +67,17 @@ void write_records_csv(std::ostream& output, const std::vector<RequestTimestamps
         write_csv_field(output, record.result.error);
         output << ',' << (record.request_index < warmup_count ? "true" : "false")
                << ',' << (record.result.dispatched ? "true" : "false")
-               << ',' << (record.result.terminal_failure ? "true" : "false") << '\n';
+               << ',' << (record.result.terminal_failure ? "true" : "false") << ',';
+        write_optional(output, record.result.server_batch_size);
+        output << ',';
+        write_optional(output, record.result.server_queue_wait_ns);
+        output << ',';
+        write_optional(output, record.result.server_batch_wait_ns);
+        output << ',';
+        write_optional(output, record.result.server_dispatch_wait_ns);
+        output << ',';
+        write_optional(output, record.result.server_execution_ns);
+        output << '\n';
     }
 
     output.flags(original_flags);

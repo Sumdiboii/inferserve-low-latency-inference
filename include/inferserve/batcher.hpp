@@ -243,7 +243,8 @@ private:
                 batch[index].completed = clock_.now();
                 batch[index].complete(Response(batch[index].id, Status::Success, results[index]));
                 if (completion_registry_ != nullptr) {
-                    completion_registry_->record_terminal(batch[index].id, Status::Success);
+                    completion_registry_->record_terminal(
+                        batch[index].id, Status::Success, {}, diagnostics_for(batch[index], batch.size()));
                 }
             }
             notify_batch(batch);
@@ -294,9 +295,33 @@ private:
                     status == Status::QueueFull ? "queue full"
                                                 : status == Status::InternalError
                                                       ? "internal dispatch error"
-                                                      : "backend error");
+                                                      : "backend error",
+                    diagnostics_for(request, batch.size()));
             }
         }
+    }
+
+    static CompletionDiagnostics diagnostics_for(const Request& request, std::size_t batch_size)
+    {
+        CompletionDiagnostics diagnostics;
+        diagnostics.batch_size = batch_size;
+        if (request.enqueued.has_value() && request.dequeued.has_value()) {
+            diagnostics.queue_wait =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.dequeued - *request.enqueued);
+        }
+        if (request.dequeued.has_value() && request.batch_formed.has_value()) {
+            diagnostics.batch_wait =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.batch_formed - *request.dequeued);
+        }
+        if (request.batch_formed.has_value() && request.exec_start.has_value()) {
+            diagnostics.dispatch_wait =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.exec_start - *request.batch_formed);
+        }
+        if (request.exec_start.has_value() && request.exec_end.has_value()) {
+            diagnostics.execution =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.exec_end - *request.exec_start);
+        }
+        return diagnostics;
     }
 
     RequestAdmission& admission_;

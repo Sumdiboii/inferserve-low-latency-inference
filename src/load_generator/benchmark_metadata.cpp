@@ -250,6 +250,8 @@ void write_benchmark_metadata_json(std::ostream& output, const BenchmarkMetadata
     write_optional(output, metadata.poisson_seed);
     output << ",\n  \"concurrency\": ";
     write_optional(output, metadata.concurrency);
+    output << ",\n  \"completion_polling_interval_ms\": ";
+    write_optional(output, metadata.completion_polling_interval_ms);
     output << ",\n  \"http_host\": ";
     if (metadata.http_host.empty()) {
         output << "null";

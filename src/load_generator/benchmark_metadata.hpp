@@ -27,6 +27,7 @@ struct BenchmarkMetadata {
     std::optional<double> scheduled_duration_seconds;
     std::optional<std::uint64_t> poisson_seed;
     std::optional<std::size_t> concurrency;
+    std::optional<std::uint64_t> completion_polling_interval_ms;
     std::string http_host;
     std::optional<std::uint16_t> http_port;
     std::optional<std::string> cpu_architecture;

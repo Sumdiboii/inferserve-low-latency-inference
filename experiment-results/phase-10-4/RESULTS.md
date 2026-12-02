@@ -78,8 +78,9 @@ included to show how closed-loop request generation changed over time. The
 closed-loop mode is single outstanding request, while the open-loop mode uses
 the existing four-worker HTTP dispatch path, so concurrency differs by design.
 Only three repetitions were used, and the closed-loop scheduled spans varied
-substantially. Actual formed batch sizes are not exported by the existing
-artifacts.
+substantially. These archived runs do not export actual batch sizes or
+server-stage timings; new runs include those measurements but cannot change
+this historical comparison.
 
 ## Artifacts
 

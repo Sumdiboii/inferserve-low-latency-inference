@@ -88,6 +88,11 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
     EXPECT_TRUE(open_records.front().result.success) << open_records.front().result.error;
     EXPECT_EQ(open_records.front().result.http_status, 200);
     EXPECT_TRUE(open_records.front().result.http_acknowledged);
+    EXPECT_EQ(open_records.front().result.server_batch_size, 1U);
+    EXPECT_TRUE(open_records.front().result.server_queue_wait_ns.has_value());
+    EXPECT_TRUE(open_records.front().result.server_batch_wait_ns.has_value());
+    EXPECT_TRUE(open_records.front().result.server_dispatch_wait_ns.has_value());
+    EXPECT_TRUE(open_records.front().result.server_execution_ns.has_value());
     EXPECT_TRUE(closed_records.front().result.success) << closed_records.front().result.error;
     EXPECT_EQ(closed_records.front().result.http_status, 200);
     EXPECT_TRUE(closed_records.front().result.http_acknowledged);

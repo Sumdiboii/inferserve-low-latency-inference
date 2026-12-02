@@ -208,6 +208,11 @@ int main(int argc, char* argv[])
         if (!options.http_host.empty()) {
             metadata.http_host = std::string(options.http_host);
             metadata.http_port = options.http_port;
+            metadata.completion_polling_interval_ms =
+                inferserve::load_generator::kHttpCompletionPollingInterval.count();
+        }
+        if (!closed_loop) {
+            metadata.concurrency = inferserve::load_generator::kOpenLoopWorkerCount;
         }
         inferserve::load_generator::collect_benchmark_environment_start(metadata);
 

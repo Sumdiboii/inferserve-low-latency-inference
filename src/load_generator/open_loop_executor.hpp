@@ -2,11 +2,16 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace inferserve::load_generator {
+
+inline constexpr std::size_t kOpenLoopWorkerCount = 4;
 
 struct RequestResult {
     // HTTP 202 confirms admission, while a terminal HTTP 200 confirms inference completion observed by the client.
@@ -16,6 +21,27 @@ struct RequestResult {
     bool dispatched = true;
     bool terminal_failure = false;
     bool http_acknowledged = false;
+    std::optional<std::size_t> server_batch_size;
+    std::optional<std::uint64_t> server_queue_wait_ns;
+    std::optional<std::uint64_t> server_batch_wait_ns;
+    std::optional<std::uint64_t> server_dispatch_wait_ns;
+    std::optional<std::uint64_t> server_execution_ns;
+
+    RequestResult(bool is_success = true, int status = 0, std::string message = {},
+                  bool was_dispatched = true, bool had_terminal_failure = false,
+                  bool was_http_acknowledged = false,
+                  std::optional<std::size_t> batch_size = std::nullopt,
+                  std::optional<std::uint64_t> queue_wait_ns = std::nullopt,
+                  std::optional<std::uint64_t> batch_wait_ns = std::nullopt,
+                  std::optional<std::uint64_t> dispatch_wait_ns = std::nullopt,
+                  std::optional<std::uint64_t> execution_ns = std::nullopt)
+        : success(is_success), http_status(status), error(std::move(message)),
+          dispatched(was_dispatched), terminal_failure(had_terminal_failure),
+          http_acknowledged(was_http_acknowledged), server_batch_size(batch_size),
+          server_queue_wait_ns(queue_wait_ns), server_batch_wait_ns(batch_wait_ns),
+          server_dispatch_wait_ns(dispatch_wait_ns), server_execution_ns(execution_ns)
+    {
+    }
 };
 
 struct RequestTimestamps {

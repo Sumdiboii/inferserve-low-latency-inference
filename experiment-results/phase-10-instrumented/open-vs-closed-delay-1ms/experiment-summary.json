@@ -1,0 +1,171 @@
+{
+  "status": "complete",
+  "expected_runs_per_configuration": 3,
+  "configuration_count": 2,
+  "successful_runs": 6,
+  "failed_runs": 0,
+  "configurations": [
+    {
+      "name": "open-loop-500-rps-delay-1ms",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "open-loop-500-rps-delay-1ms",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/open-loop-500-rps-delay-1ms/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/open-loop-500-rps-delay-1ms/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 495.116,
+            "p95": 900.1590000000001,
+            "p99": 930.54
+          },
+          "throughput_requests_per_second": 340.5654680919104,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "open-loop-500-rps-delay-1ms",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/open-loop-500-rps-delay-1ms/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/open-loop-500-rps-delay-1ms/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 472.28700000000003,
+            "p95": 900.5729999999999,
+            "p99": 942.1529999999998
+          },
+          "throughput_requests_per_second": 338.39184015452327,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "open-loop-500-rps-delay-1ms",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/open-loop-500-rps-delay-1ms/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/open-loop-500-rps-delay-1ms/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 569.067,
+            "p95": 1002.636,
+            "p99": 1037.54
+          },
+          "throughput_requests_per_second": 328.6397011219102,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 495.116,
+            "minimum": 472.28700000000003,
+            "maximum": 569.067,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 900.5729999999999,
+            "minimum": 900.1590000000001,
+            "maximum": 1002.636,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 942.1529999999998,
+            "minimum": 930.54,
+            "maximum": 1037.54,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 338.39184015452327,
+          "minimum": 328.6397011219102,
+          "maximum": 340.5654680919104,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "closed-loop-delay-1ms",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "closed-loop-delay-1ms",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/closed-loop-delay-1ms/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/closed-loop-delay-1ms/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 12.490000000000236,
+            "p95": 12.969999999999345,
+            "p99": 13.170999999999367
+          },
+          "throughput_requests_per_second": 80.77625985722796,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "closed-loop-delay-1ms",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/closed-loop-delay-1ms/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/closed-loop-delay-1ms/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 12.460000000000036,
+            "p95": 13.05099999999993,
+            "p99": 13.257000000000517
+          },
+          "throughput_requests_per_second": 81.64213687843085,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "closed-loop-delay-1ms",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/closed-loop-delay-1ms/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/open-vs-closed-delay-1ms/closed-loop-delay-1ms/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 12.028000000000247,
+            "p95": 12.860999999999876,
+            "p99": 13.090000000000146
+          },
+          "throughput_requests_per_second": 84.05789134223052,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 12.460000000000036,
+            "minimum": 12.028000000000247,
+            "maximum": 12.490000000000236,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 12.969999999999345,
+            "minimum": 12.860999999999876,
+            "maximum": 13.05099999999993,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 13.170999999999367,
+            "minimum": 13.090000000000146,
+            "maximum": 13.257000000000517,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 81.64213687843085,
+          "minimum": 80.77625985722796,
+          "maximum": 84.05789134223052,
+          "sample_count": 3
+        }
+      }
+    }
+  ]
+}

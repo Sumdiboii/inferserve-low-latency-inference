@@ -1,0 +1,90 @@
+{
+  "status": "complete",
+  "expected_runs_per_configuration": 3,
+  "configuration_count": 1,
+  "successful_runs": 3,
+  "failed_runs": 0,
+  "configurations": [
+    {
+      "name": "delay-1ms",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "delay-1ms",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 469.48900000000003,
+            "p95": 834.8789999999999,
+            "p99": 867.4780000000001
+          },
+          "throughput_requests_per_second": 347.9244739468935,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "delay-1ms",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 463.6479999999999,
+            "p95": 810.9540000000002,
+            "p99": 840.1970000000001
+          },
+          "throughput_requests_per_second": 351.29233423919914,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "delay-1ms",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 476.39699999999993,
+            "p95": 869.0839999999998,
+            "p99": 907.0230000000001
+          },
+          "throughput_requests_per_second": 343.71466183633,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 469.48900000000003,
+            "minimum": 463.6479999999999,
+            "maximum": 476.39699999999993,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 834.8789999999999,
+            "minimum": 810.9540000000002,
+            "maximum": 869.0839999999998,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 867.4780000000001,
+            "minimum": 840.1970000000001,
+            "maximum": 907.0230000000001,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 347.9244739468935,
+          "minimum": 343.71466183633,
+          "maximum": 351.29233423919914,
+          "sample_count": 3
+        }
+      }
+    }
+  ]
+}

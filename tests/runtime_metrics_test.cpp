@@ -4,6 +4,7 @@
 #include <inferserve/batch_dispatch_queue.hpp>
 #include <inferserve/batcher.hpp>
 #include <inferserve/batch_worker_pool.hpp>
+#include <inferserve/completion_registry.hpp>
 #include <inferserve/request_admission.hpp>
 #include <inferserve/runtime_metrics.hpp>
 
@@ -67,6 +68,43 @@ TEST(RuntimeMetrics, MeasuresQueueWaitBatchSizeExecutionAndAdmissionRejection)
     EXPECT_EQ(snapshot.execution_samples, 1U);
     EXPECT_GE(snapshot.execution_total, 140ms);
     EXPECT_EQ(snapshot.rejected_requests, 1U);
+}
+
+TEST(RuntimeMetrics, ExposesActualBatchSizeAndServerStageTimings)
+{
+    inferserve::CompletionRegistry registry(8, 1min);
+    inferserve::RequestAdmission admission(4, nullptr, &registry);
+    inferserve::BatchDispatchQueue dispatch_queue(2);
+    SlowMetricsBackend backend;
+    inferserve::BatchWorkerPool workers(dispatch_queue, backend, 1, nullptr, &registry);
+    inferserve::Batcher batcher(admission, dispatch_queue, 8, 250ms, nullptr, &registry);
+
+    inferserve::Request first(inferserve::RequestId(11), inferserve::Data{1.0F});
+    auto first_response = first.get_future();
+    inferserve::Request second(inferserve::RequestId(12), inferserve::Data{2.0F});
+    auto second_response = second.get_future();
+    ASSERT_EQ(admission.admit(std::move(first)), inferserve::Status::Success);
+    ASSERT_EQ(admission.admit(std::move(second)), inferserve::Status::Success);
+
+    workers.start();
+    batcher.start();
+    ASSERT_EQ(first_response.wait_for(2s), std::future_status::ready);
+    ASSERT_EQ(second_response.wait_for(2s), std::future_status::ready);
+    EXPECT_EQ(first_response.get().status, inferserve::Status::Success);
+    EXPECT_EQ(second_response.get().status, inferserve::Status::Success);
+    batcher.stop();
+    workers.shutdown();
+    workers.join();
+
+    for (const inferserve::RequestId id : {inferserve::RequestId(11), inferserve::RequestId(12)}) {
+        const auto record = registry.get(id);
+        ASSERT_TRUE(record.has_value());
+        ASSERT_EQ(record->diagnostics.batch_size, 2U);
+        EXPECT_TRUE(record->diagnostics.queue_wait.has_value());
+        EXPECT_TRUE(record->diagnostics.batch_wait.has_value());
+        EXPECT_TRUE(record->diagnostics.dispatch_wait.has_value());
+        EXPECT_TRUE(record->diagnostics.execution.has_value());
+    }
 }
 
 }  // namespace

@@ -69,9 +69,10 @@ error, undispatched, or failed measured requests.
 The runner's throughput is its existing completion-window estimate, not a
 server-side counter. The effective scheduled rate is calculated from the first
 and last scheduled-arrival timestamps to expose closed-loop load reduction.
-Actual formed batch sizes are not exported. The revised condition was selected
-from an existing supported CLI setting and prior Phase 10.2 evidence; no server
-or load-generator implementation changes were made.
+These archived runs do not include actual batch sizes or server-stage timings;
+new runs export them. The revised condition was selected from an existing
+supported CLI setting and prior Phase 10.2 evidence; no server or
+load-generator implementation changes were made for these archived runs.
 
 ## Artifacts
 

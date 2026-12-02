@@ -31,7 +31,9 @@ Every final CSV contains 1,100 records, including 100 warmups. Every run has
 requests. The final summary reports 24 successful runs and 0 failed runs.
 
 Dispatch lag was calculated directly from each measured CSV as
-`actual_send_ms - scheduled_arrival_ms`; run-level medians are reported below.
+`actual_send_ms - scheduled_arrival_ms`; this timestamp is callback dispatch
+start before HTTP transport, not the socket-send time. Run-level medians are
+reported below.
 
 ## Results
 
@@ -80,16 +82,17 @@ not by themselves establish a throughput saturation point.
 ## Limitations and caveats
 
 The runner reports completed-request throughput over its measured completion
-window, not a server-side throughput counter. Dispatch lag is measured at the
-load generator's HTTP send boundary, so it includes client-side scheduling and
-transport delay in addition to server queueing.
+window, not a server-side throughput counter. Dispatch lag records load-
+generator callback dispatch start and includes waiting for a client worker; it
+precedes HTTP transport and does not measure server queueing.
 
-The existing artifacts do not export formed batch sizes or batch-size
-distributions, so actual batch aggregation cannot be directly verified. The
-experiment compares offered load with configured batching settings, not measured
-batch composition. Only three repetitions and 1,000 measured requests per
-rate were used; higher-rate tail metrics have wide run ranges and should not be
-treated as precise capacity limits.
+The archived artifacts do not export formed batch sizes or server-stage
+timings, so actual batch aggregation and server-side latency cannot be directly
+verified for these runs. New runs export per-request batch size and stage
+durations, but these historical results remain limited to client measurements.
+Only three repetitions and 1,000 measured requests per rate were used;
+higher-rate tail metrics have wide run ranges and should not be treated as
+precise capacity limits.
 
 ## Artifacts
 

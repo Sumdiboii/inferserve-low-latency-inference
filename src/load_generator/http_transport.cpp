@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstring>
 #include <fcntl.h>
+#include <limits>
 #include <optional>
 #include <poll.h>
 #include <string>
@@ -24,9 +25,6 @@ namespace inferserve::load_generator {
 namespace {
 
 constexpr std::chrono::seconds kSocketTimeout{2};
-// Short enough to avoid dominating fast synthetic/ONNX observations; bounded worker
-// concurrency keeps this lightweight while the 5-second deadline remains unchanged.
-constexpr std::chrono::milliseconds kPollingInterval{10};
 constexpr std::chrono::seconds kPollingTimeout{5};
 
 bool connect_with_timeout(int descriptor, const sockaddr* address, socklen_t address_length)
@@ -144,6 +142,41 @@ std::optional<std::uint64_t> parse_request_id(std::string_view body)
         return std::nullopt;
     }
     return request_id;
+}
+
+std::optional<std::uint64_t> parse_unsigned_field(std::string_view body, std::string_view name)
+{
+    const std::string key = "\"" + std::string(name) + "\":";
+    const std::size_t key_start = body.find(key);
+    if (key_start == std::string_view::npos) {
+        return std::nullopt;
+    }
+    std::string_view value = body.substr(key_start + key.size());
+    while (!value.empty() && (value.front() == ' ' || value.front() == '\t')) {
+        value.remove_prefix(1);
+    }
+    if (value.empty() || value.front() < '0' || value.front() > '9') {
+        return std::nullopt;
+    }
+    std::size_t digit_count = 0;
+    while (digit_count < value.size() && value[digit_count] >= '0' && value[digit_count] <= '9') {
+        ++digit_count;
+    }
+    std::uint64_t parsed = 0;
+    const auto [end, error] = std::from_chars(value.data(), value.data() + digit_count, parsed);
+    if (error != std::errc{} || end != value.data() + digit_count) {
+        return std::nullopt;
+    }
+    return parsed;
+}
+
+std::optional<std::size_t> parse_batch_size(std::string_view body)
+{
+    const auto value = parse_unsigned_field(body, "batch_size");
+    if (!value.has_value() || *value > std::numeric_limits<std::size_t>::max()) {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(*value);
 }
 
 std::string_view response_body(std::string_view response)
@@ -315,7 +348,13 @@ std::optional<RequestResult> poll_once(std::string_view host, std::uint16_t port
             body.find("\"status\":\"success\"") == std::string_view::npos) {
             return failure("unexpected HTTP polling response: successful terminal state missing", 200);
         }
-        return RequestResult{true, 200, {}, true, false};
+        RequestResult result{true, 200, {}, true, false};
+        result.server_batch_size = parse_batch_size(body);
+        result.server_queue_wait_ns = parse_unsigned_field(body, "queue_wait_ns");
+        result.server_batch_wait_ns = parse_unsigned_field(body, "batch_wait_ns");
+        result.server_dispatch_wait_ns = parse_unsigned_field(body, "dispatch_wait_ns");
+        result.server_execution_ns = parse_unsigned_field(body, "execution_ns");
+        return result;
     }
     if (status >= 400 && status <= 599 &&
         body.find("\"state\":\"terminal\"") != std::string_view::npos) {
@@ -331,6 +370,11 @@ std::optional<RequestResult> poll_once(std::string_view host, std::uint16_t port
         }
         RequestResult result = failure(std::move(message), status);
         result.terminal_failure = true;
+        result.server_batch_size = parse_batch_size(body);
+        result.server_queue_wait_ns = parse_unsigned_field(body, "queue_wait_ns");
+        result.server_batch_wait_ns = parse_unsigned_field(body, "batch_wait_ns");
+        result.server_dispatch_wait_ns = parse_unsigned_field(body, "dispatch_wait_ns");
+        result.server_execution_ns = parse_unsigned_field(body, "execution_ns");
         return result;
     }
     return failure("unexpected HTTP polling response status " + std::to_string(status), status);
@@ -349,7 +393,7 @@ RequestResult poll_completion(std::string_view host, std::uint16_t port,
         if (remaining <= std::chrono::milliseconds::zero()) {
             break;
         }
-        const auto sleep_duration = std::min(kPollingInterval,
+        const auto sleep_duration = std::min(kHttpCompletionPollingInterval,
                                               std::chrono::duration_cast<std::chrono::milliseconds>(remaining));
         std::this_thread::sleep_for(sleep_duration);
     }
