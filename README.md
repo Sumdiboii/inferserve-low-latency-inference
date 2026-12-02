@@ -4,7 +4,7 @@
 
 # InferServe
 
-### A C++20 inference-serving system for studying dynamic batching, queueing, and tail latency
+### A C++20 systems prototype for studying inference admission, dynamic batching, queueing, and tail latency
 
 <p>
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20" />
@@ -73,9 +73,11 @@ claim of production capacity.
 
 The most accurate framing is a **single-machine inference-serving systems
 prototype and measurement harness**. It demonstrates admission, batching,
-queueing, backpressure, and workload-generation mechanics; the archived Phase
-10 numbers are local observations, not proof of production capacity or a
-general batching speedup.
+queueing, backpressure, and workload-generation mechanics; it is not a
+production inference API or a capacity benchmark. The HTTP adapter reports
+terminal status and measurement diagnostics rather than returning inference
+outputs. The archived Phase 10 numbers are local observations, not proof of
+production capacity or a general batching speedup.
 
 ## Key capabilities
 
@@ -89,6 +91,7 @@ general batching speedup.
 | Backend abstraction | The same runtime can use controlled synthetic work or real ONNX Runtime CPU inference. |
 | HTTP server | A thin adapter accepts `/infer` requests and exposes completion through `/results/{request_id}`. |
 | Independent load generation | Fixed-rate, burst, and Poisson patterns are available; fixed-rate is the Phase 10 open-loop workload. |
+| Decoupled HTTP open-loop execution | Admission submission and terminal completion polling use separate worker pools; `--concurrency` controls each pool (default 4, maximum 64). |
 | Closed-loop generation | A one-outstanding-request mode waits for completion before scheduling the next request. |
 | Benchmark automation | JSON configurations, three repetitions per named configuration, warmup exclusion, summaries, and sidecars are handled by the existing runner. |
 | Evidence artifacts | Raw request CSVs, environment metadata, summaries, SVG plots, and experiment reports remain inspectable. |
@@ -257,6 +260,9 @@ The server accepts a positional port and these options:
 
 Use `--help` for the concise built-in syntax. The selected port is printed as
 `InferServe listening on port <port>` at startup.
+HTTP request parsing uses a fixed two-second deadline covering the request
+headers and body; incomplete requests receive `408 Request Timeout`, releasing
+the client worker. The deadline is not currently configurable.
 
 ### Synthetic backend
 
@@ -539,11 +545,36 @@ The delay-0 offered-load sweep tracked up to 3,000 RPS but showed run-to-run
 tail variability and does not establish a general capacity limit. Full
 methodology and results: [`phase-10-instrumented/RESULTS.md`](experiment-results/phase-10-instrumented/RESULTS.md).
 
+### Release validation of the 1 ms open/closed comparison
+
+A Release-build rerun kept the original workload settings and ran the server
+conditions sequentially. Open-loop still showed a median client dispatch lag
+of about 488 ms (415–531 ms across three repetitions), while server admission
+queue wait and backend execution averaged about 0.04 ms and 0.07 ms. Closed-loop
+observed about 11 ms median completion latency and 90 completed requests/sec,
+consistent with one outstanding request and the 10 ms HTTP polling interval.
+The open-loop results varied materially across repetitions and do not establish
+server capacity. The result and raw artifacts are in
+[`phase-10-release-1ms-open-vs-closed/RESULTS.md`](experiment-results/phase-10-release-1ms-open-vs-closed/RESULTS.md).
+
+### Release rerun with decoupled HTTP submission and polling
+
+The load generator now submits open-loop HTTP requests independently of its
+completion-polling workers. With concurrency 16, the same Release workload
+tracked the 500 requests/sec target: median completed throughput was about 498
+requests/sec across three repetitions, with median dispatch lag around 0.1 ms.
+Almost all measured requests formed singleton batches; this run
+does not support a claim that the 1 ms delay produced larger batches or a
+batching speedup. The 10 ms polling interval remains visible: client-observed
+median latency was about 11 ms. These are local results for this model and
+workload, not a server capacity limit. Full results and CSVs:
+[`phase-10-release-1ms-open-vs-closed-decoupled/RESULTS.md`](experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/RESULTS.md).
+
 ### Consolidated interpretation
 
 InferServe's experiments show that queueing and batching policy can dominate
 client-observed completion latency even when the backend model itself is
-small, but the instrumented rerun shows client-generator dispatch can also
+small, but the instrumented reruns show client-generator dispatch can also
 dominate the measured latency. The experiments show why workload generation is
 part of measurement design: open-loop traffic preserves an independent arrival
 schedule, while closed-loop traffic reduces offered load as responses slow. The
@@ -609,11 +640,25 @@ Checked-in configurations are available for:
 - [`phase-10-3-onnx-load.json`](experiments/phase-10-3-onnx-load.json)
 - [`phase-10-4-open-vs-closed.json`](experiments/phase-10-4-open-vs-closed.json)
 - [`phase-10-4-revised-delay-1ms.json`](experiments/phase-10-4-revised-delay-1ms.json)
+- [`phase-10-release-1ms-open-vs-closed.json`](experiments/phase-10-release-1ms-open-vs-closed.json)
+- [`phase-10-release-1ms-open-vs-closed-decoupled.json`](experiments/phase-10-release-1ms-open-vs-closed-decoupled.json)
 
 The runner supports `--load-generator` and `--output-dir` overrides. Newly
 generated summaries contain absolute `csv` and `metadata` path strings because
 the runner resolves them; the checked-in summaries have been normalized to
 relative paths for portability.
+Use `--run-name <name>` to run one workload definition when server conditions
+must be started and stopped sequentially.
+Each open-loop run may set `concurrency` from 1 to 64; it sets the worker count
+for both HTTP admission submission and completion polling. Omitted values use
+the default of four. Closed-loop traffic remains one outstanding request.
+HTTP experiment configurations should also declare a `server` object with
+`backend`, `max_batch_size`, and `max_batch_delay_ms`; ONNX runs additionally
+declare `model`, and may record the server `executable`. Model and executable
+paths are resolved from the repository root and hashed into metadata. These
+are declared settings: the runner does not launch or verify the server
+process. Legacy HTTP configurations without this object warn and retain null
+server metadata.
 
 ### 4. Generate plots and inspect artifacts
 

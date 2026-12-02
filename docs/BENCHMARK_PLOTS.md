@@ -15,15 +15,32 @@ build/runtime information. It includes pattern, open/closed-loop mode, transport
 request count, actual execution duration, scheduled duration (open-loop), target
 rate and Poisson seed where applicable, load-generator concurrency limit,
 completion polling sleep interval for HTTP runs, HTTP destination,
-UTC start time, compiler, C++ standard, and OS. `backend_identity` and
-`server_configuration` are `null` because the client cannot reliably discover
-them; null rate, seed, concurrency, or destination values mean not applicable or
-not configured for that run.
+UTC start time, compiler, C++ standard, and OS. When run through
+`scripts/run_experiment.py` with a `server` configuration, `backend_identity`
+and `server_configuration` record the declared backend, model and SHA-256,
+server executable and SHA-256, maximum batch size, and maximum batch delay.
+The runner does not launch or verify the listening server process, so these
+settings are declared provenance, not runtime attestation. Missing server
+configuration produces a warning and leaves the fields null. Direct
+load-generator runs also leave them null. Null rate, seed, concurrency, or
+destination values mean not applicable or not configured for that run. For
+open-loop HTTP runs, the concurrency value is the worker count used
+independently by both the admission-submission and completion-polling pools;
+the default is four. Closed-loop runs have one outstanding request. Open-loop
+concurrency is configurable from 1 to 64 by the load-generator CLI or the
+experiment-runner `concurrency` field.
 The sidecar also records CPU architecture and model, logical CPU count, process
 CPU affinity, kernel version, system load at the start and end of the run,
 and cgroup CPU quota/period/limit where available on Linux. Affinity applies only
 to the load generator process. CPU and load fields are `null` when collection is
 not reliable; no CPU pinning or load-based rejection is performed.
+
+The experiment runner adds the Git `source_revision`, whether the repository
+tree was dirty, a SHA-256 fingerprint of the tracked diff plus included
+untracked project files, hashes for the experiment and effective run
+configuration, and the load-generator executable hash. Build/source hashes
+identify the state used to produce the artifact but do not by themselves make a
+dirty tree reconstructable; preserve the corresponding source changes as well.
 
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and

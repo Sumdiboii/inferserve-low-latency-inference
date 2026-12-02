@@ -402,7 +402,7 @@ RequestResult poll_completion(std::string_view host, std::uint16_t port,
 
 }  // namespace
 
-RequestResult send_infer_request(std::string_view host, std::uint16_t port)
+RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port)
 {
     const std::string host_string(host);
     const std::string service = std::to_string(port);
@@ -412,7 +412,7 @@ RequestResult send_infer_request(std::string_view host, std::uint16_t port)
     addrinfo* addresses = nullptr;
     const int lookup = ::getaddrinfo(host_string.c_str(), service.c_str(), &hints, &addresses);
     if (lookup != 0) {
-        return failure("could not resolve HTTP host: " + std::string(::gai_strerror(lookup)));
+        return {failure("could not resolve HTTP host: " + std::string(::gai_strerror(lookup))), {}};
     }
 
     int connected_socket = -1;
@@ -432,11 +432,11 @@ RequestResult send_infer_request(std::string_view host, std::uint16_t port)
     }
     ::freeaddrinfo(addresses);
     if (connected_socket < 0) {
-        return failure("could not connect to HTTP server: " + std::string(std::strerror(connection_error)));
+        return {failure("could not connect to HTTP server: " + std::string(std::strerror(connection_error))), {}};
     }
     const Socket socket(connected_socket);
     if (!set_io_timeouts(socket.get())) {
-        return failure("could not configure HTTP socket timeouts: " + std::string(std::strerror(errno)));
+        return {failure("could not configure HTTP socket timeouts: " + std::string(std::strerror(errno))), {}};
     }
 
     constexpr std::string_view body = "{\"input\":[1,2]}";
@@ -451,10 +451,10 @@ RequestResult send_infer_request(std::string_view host, std::uint16_t port)
         }
         if (sent <= 0) {
             if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-                return failure("timed out sending HTTP request");
+                return {failure("timed out sending HTTP request"), {}};
             }
             const std::string reason = sent == 0 ? "send returned zero bytes" : std::strerror(errno);
-            return failure("failed to send HTTP request: " + reason);
+            return {failure("failed to send HTTP request: " + reason), {}};
         }
         sent_total += static_cast<std::size_t>(sent);
     }
@@ -469,15 +469,15 @@ RequestResult send_infer_request(std::string_view host, std::uint16_t port)
             const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
                 response_deadline - std::chrono::steady_clock::now());
             if (remaining <= std::chrono::milliseconds::zero()) {
-                return failure("timed out waiting for HTTP response");
+                return {failure("timed out waiting for HTTP response"), {}};
             }
             poll_result = ::poll(&event, 1, static_cast<int>(remaining.count()));
         } while (poll_result < 0 && errno == EINTR);
         if (poll_result == 0) {
-            return failure("timed out waiting for HTTP response");
+            return {failure("timed out waiting for HTTP response"), {}};
         }
         if (poll_result < 0) {
-            return failure("failed waiting for HTTP response: " + std::string(std::strerror(errno)));
+            return {failure("failed waiting for HTTP response: " + std::string(std::strerror(errno))), {}};
         }
         const ssize_t received = ::recv(socket.get(), buffer.data(), buffer.size(), 0);
         if (received < 0 && errno == EINTR) {
@@ -485,28 +485,41 @@ RequestResult send_infer_request(std::string_view host, std::uint16_t port)
         }
         if (received < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
-                return failure("timed out waiting for HTTP response");
+                return {failure("timed out waiting for HTTP response"), {}};
             }
-            return failure("failed to receive HTTP response: " + std::string(std::strerror(errno)));
+            return {failure("failed to receive HTTP response: " + std::string(std::strerror(errno))), {}};
         }
         if (received == 0) {
             break;
         }
         response.append(buffer.data(), static_cast<std::size_t>(received));
     }
-    const RequestResult admission = parse_admission_response(response);
+    RequestResult admission = parse_admission_response(response);
     if (!admission.success || admission.http_status != 202) {
-        return admission;
+        return {std::move(admission), {}};
     }
     const auto request_id = parse_request_id(response_body(response));
     if (!request_id.has_value()) {
-        return failure("malformed HTTP 202 response: missing request_id", 202);
+        return {failure("malformed HTTP 202 response: missing request_id", 202), {}};
     }
-    // This callback returns only after the client observes terminal state, so the executor
-    // records the polling-observed completion timestamp rather than the backend timestamp.
-    RequestResult terminal = poll_completion(host_string, port, *request_id);
-    terminal.http_acknowledged = true;
-    return terminal;
+    admission.http_acknowledged = true;
+    return {
+        std::move(admission),
+        [host = std::move(host_string), port, request_id = *request_id] {
+            RequestResult terminal = poll_completion(host, port, request_id);
+            terminal.http_acknowledged = true;
+            return terminal;
+        },
+    };
+}
+
+RequestResult send_infer_request(std::string_view host, std::uint16_t port)
+{
+    RequestSubmission submission = submit_infer_request(host, port);
+    if (!submission.await_completion) {
+        return std::move(submission.result);
+    }
+    return submission.await_completion();
 }
 
 }  // namespace inferserve::load_generator

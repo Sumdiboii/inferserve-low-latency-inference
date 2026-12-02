@@ -1,0 +1,74 @@
+{
+  "run_timestamp_utc": "2026-12-02T03:58:25Z",
+  "traffic_pattern": "closed-loop",
+  "mode": "closed_loop",
+  "transport": "http",
+  "request_count": 1100,
+  "warmup_count": 100,
+  "duration_seconds": 12.998439,
+  "configured_rate_per_second": null,
+  "scheduled_duration_seconds": null,
+  "poisson_seed": null,
+  "concurrency": 1,
+  "completion_polling_interval_ms": 10,
+  "http_host": "127.0.0.1",
+  "http_port": 18401,
+  "cpu_architecture": "x86_64",
+  "cpu_model": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "logical_cpu_count": 12,
+  "process_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "kernel_version": "7.0.0-38-generic",
+  "system_load_start": {
+    "1_minute": 1.190918,
+    "5_minutes": 2.147949,
+    "15_minutes": 2.094238
+  },
+  "system_load_end": {
+    "1_minute": 1.0625,
+    "5_minutes": 2.074219,
+    "15_minutes": 2.070312
+  },
+  "cgroup_cpu_quota_us": null,
+  "cgroup_cpu_period_us": null,
+  "cgroup_cpu_limit": null,
+  "backend_identity": "ONNX Runtime CPU",
+  "server_configuration": {
+    "backend": "onnx",
+    "executable": "build/release-validation/inferserve",
+    "executable_sha256": "586685021f10d2f00d8a18252ff35d3448069cee3795eb8a27b1dc03acbcc909",
+    "model": "tests/data/identity_dynamic_batch_2.onnx",
+    "model_sha256": "80223003d94fd150e521a10383ed582a2e290e4991e315dbde100a702ee60b47",
+    "max_batch_size": 8,
+    "max_batch_delay_ms": 1
+  },
+  "build": {
+    "compiler": "GCC 15.2.0",
+    "cxx_standard": 202002,
+    "operating_system": "Linux"
+  },
+  "server_configuration_status": "declared in experiment configuration; listening server process not verified",
+  "load_generator_executable_sha256": "236da6ac65f670daff1379478df04873f75ca38523f2aa8946f996ab2b8df29c",
+  "provenance_schema_version": 1,
+  "source_revision": "7142f6bda108484fdeb63caea649a914d0073931",
+  "source_tree_dirty": true,
+  "source_state_sha256": "bb7739b5e97ba7de63fbc3fa6dcd46abfda4fda737aa4c7828a432340572a2f5",
+  "source_untracked_files": [
+    "experiments/phase-10-release-1ms-open-vs-closed-decoupled.json",
+    "experiments/phase-10-release-1ms-open-vs-closed.json"
+  ],
+  "experiment_config_sha256": "7f4fd1f68e2c6369760102eda5aaebbf43e7e36e6099ddc6f5547a5836867960",
+  "run_configuration_sha256": "6de9b9f25f24139ce1e769fe6b80c63fd2758f851cbc1e4dfd651f7d85ef2d07"
+}

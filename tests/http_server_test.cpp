@@ -16,6 +16,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -82,6 +83,22 @@ std::string get_response(std::uint16_t port, const std::string& request)
         response.append(buffer, static_cast<std::size_t>(received));
     }
     ::close(socket);
+    return response;
+}
+
+std::string read_socket_response(int socket, int timeout_ms)
+{
+    pollfd event{socket, POLLIN, 0};
+    if (::poll(&event, 1, timeout_ms) <= 0) {
+        return {};
+    }
+
+    std::string response;
+    char buffer[512];
+    ssize_t received = 0;
+    while ((received = ::recv(socket, buffer, sizeof(buffer), 0)) > 0) {
+        response.append(buffer, static_cast<std::size_t>(received));
+    }
     return response;
 }
 
@@ -288,6 +305,96 @@ TEST(HttpServer, StalledClientDoesNotBlockFollowingClient)
     EXPECT_EQ(sent, static_cast<ssize_t>(health_request.size()));
     EXPECT_GT(ready, 0);
     EXPECT_NE(response.find("HTTP/1.1 200 OK"), std::string::npos);
+}
+
+TEST(HttpServer, RequestDeadlineReleasesAllClientWorkers)
+{
+    inferserve::RequestAdmission admission(2);
+    inferserve::HttpServer server(admission, 0);
+    std::thread server_thread([&server] { server.run(); });
+
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_port = htons(server.port());
+
+    std::vector<int> stalled_clients;
+    const std::string partial_request = "GET /health HTTP/1.1\r\nHost: localhost\r\n";
+    bool stalled_clients_ready = true;
+    for (std::size_t index = 0; index < 4; ++index) {
+        const int client = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (client < 0 ||
+            ::connect(client, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) < 0 ||
+            ::send(client, partial_request.data(), partial_request.size(), 0) !=
+                static_cast<ssize_t>(partial_request.size())) {
+            if (client >= 0) {
+                ::close(client);
+            }
+            stalled_clients_ready = false;
+            break;
+        }
+        stalled_clients.push_back(client);
+    }
+    if (!stalled_clients_ready) {
+        for (const int client : stalled_clients) {
+            ::close(client);
+        }
+        server.stop();
+        server_thread.join();
+        FAIL() << "could not establish four incomplete HTTP requests";
+        return;
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    const int valid_client = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (valid_client < 0 ||
+        ::connect(valid_client, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) < 0) {
+        if (valid_client >= 0) {
+            ::close(valid_client);
+        }
+        for (const int client : stalled_clients) {
+            ::close(client);
+        }
+        server.stop();
+        server_thread.join();
+        FAIL() << "could not connect valid client";
+        return;
+    }
+
+    const std::string health_request = "GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n";
+    const ssize_t sent = ::send(valid_client, health_request.data(), health_request.size(), 0);
+    const auto request_started = std::chrono::steady_clock::now();
+    pollfd health_response{valid_client, POLLIN, 0};
+    const int ready_before_deadline = sent == static_cast<ssize_t>(health_request.size())
+        ? ::poll(&health_response, 1, 1000)
+        : -1;
+    const int ready_after_deadline = ready_before_deadline == 0
+        ? ::poll(&health_response, 1, 3000)
+        : -1;
+    const auto request_elapsed = std::chrono::steady_clock::now() - request_started;
+    std::string health;
+    if (ready_after_deadline > 0) {
+        health = read_socket_response(valid_client, 1000);
+    }
+
+    std::vector<std::string> timeout_responses;
+    for (const int client : stalled_clients) {
+        timeout_responses.push_back(read_socket_response(client, 1000));
+        ::close(client);
+    }
+    ::close(valid_client);
+    server.stop();
+    server_thread.join();
+
+    EXPECT_EQ(sent, static_cast<ssize_t>(health_request.size()));
+    EXPECT_EQ(ready_before_deadline, 0);
+    EXPECT_GT(ready_after_deadline, 0);
+    EXPECT_GE(request_elapsed, std::chrono::milliseconds(1800));
+    EXPECT_NE(health.find("HTTP/1.1 200 OK"), std::string::npos);
+    ASSERT_EQ(timeout_responses.size(), 4U);
+    for (const std::string& response : timeout_responses) {
+        EXPECT_NE(response.find("HTTP/1.1 408 Request Timeout"), std::string::npos);
+    }
 }
 
 TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)

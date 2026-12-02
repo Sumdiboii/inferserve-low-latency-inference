@@ -43,9 +43,10 @@ struct Options {
     std::string_view http_host;
     std::uint16_t http_port = 0;
     std::size_t warmup_count = 0;
+    std::size_t open_loop_concurrency = inferserve::load_generator::kOpenLoopWorkerCount;
 };
 
-bool parse_options(int argc, char* argv[], int positional_argc, Options& options)
+bool parse_options(int argc, char* argv[], int positional_argc, Options& options, bool allow_concurrency)
 {
     int argument = positional_argc;
     while (argument < argc) {
@@ -59,6 +60,14 @@ bool parse_options(int argc, char* argv[], int positional_argc, Options& options
             if (!parse_integer(std::string_view(argv[argument++]), options.warmup_count)) {
                 return false;
             }
+        } else if (option == "--concurrency" && allow_concurrency && argument < argc) {
+            std::size_t concurrency = 0;
+            if (!parse_integer(std::string_view(argv[argument++]), concurrency) ||
+                concurrency == 0 ||
+                concurrency > inferserve::load_generator::kMaxOpenLoopConcurrency) {
+                return false;
+            }
+            options.open_loop_concurrency = concurrency;
         } else if (option == "--http" && argument + 1 < argc && options.http_host.empty()) {
             options.http_host = argv[argument++];
             unsigned int port = 0;
@@ -77,9 +86,9 @@ bool parse_options(int argc, char* argv[], int positional_argc, Options& options
 void print_usage()
 {
     std::cerr << "Usage:\n"
-                 "  inferserve_load_generator fixed-rate <count> <rate-per-second> [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator burst <count> [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator poisson <count> <rate-per-second> <seed> [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator fixed-rate <count> <rate-per-second> [--concurrency <N>] [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator burst <count> [--concurrency <N>] [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator poisson <count> <rate-per-second> <seed> [--concurrency <N>] [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
                  "  inferserve_load_generator closed-loop <count> [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n";
 }
 
@@ -145,13 +154,13 @@ int main(int argc, char* argv[])
         std::vector<inferserve::load_generator::RequestTimestamps> records;
 
         if (closed_loop) {
-            if (!parse_options(argc, argv, 3, options)) {
+            if (!parse_options(argc, argv, 3, options, false)) {
                 print_usage();
                 return 1;
             }
             concurrency = 1;
         } else if (pattern == "fixed-rate") {
-            if (!parse_options(argc, argv, 4, options)) {
+            if (!parse_options(argc, argv, 4, options, true)) {
                 print_usage();
                 return 1;
             }
@@ -163,13 +172,13 @@ int main(int argc, char* argv[])
             configured_rate = rate;
             arrivals = inferserve::load_generator::fixed_rate_arrivals(count, rate);
         } else if (pattern == "burst") {
-            if (!parse_options(argc, argv, 3, options)) {
+            if (!parse_options(argc, argv, 3, options, true)) {
                 print_usage();
                 return 1;
             }
             arrivals = inferserve::load_generator::burst_arrivals(count);
         } else if (pattern == "poisson") {
-            if (!parse_options(argc, argv, 5, options)) {
+            if (!parse_options(argc, argv, 5, options, true)) {
                 print_usage();
                 return 1;
             }
@@ -212,15 +221,23 @@ int main(int argc, char* argv[])
                 inferserve::load_generator::kHttpCompletionPollingInterval.count();
         }
         if (!closed_loop) {
-            metadata.concurrency = inferserve::load_generator::kOpenLoopWorkerCount;
+            metadata.concurrency = options.open_loop_concurrency;
         }
         inferserve::load_generator::collect_benchmark_environment_start(metadata);
 
         const auto run_started = std::chrono::steady_clock::now();
         if (closed_loop) {
             records = inferserve::load_generator::execute_closed_loop_with_results(count, execute_request);
+        } else if (!options.http_host.empty()) {
+            records = inferserve::load_generator::execute_open_loop_async_with_results(
+                arrivals,
+                [&options](std::size_t, double) {
+                    return inferserve::load_generator::submit_infer_request(options.http_host, options.http_port);
+                },
+                options.open_loop_concurrency);
         } else {
-            records = inferserve::load_generator::execute_open_loop_with_results(arrivals, execute_request);
+            records = inferserve::load_generator::execute_open_loop_with_results(
+                arrivals, execute_request, options.open_loop_concurrency);
         }
         inferserve::load_generator::collect_benchmark_environment_end(metadata);
         metadata.duration_seconds =

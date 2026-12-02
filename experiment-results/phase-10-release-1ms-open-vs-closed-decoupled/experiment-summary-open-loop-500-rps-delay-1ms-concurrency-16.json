@@ -1,0 +1,90 @@
+{
+  "status": "complete",
+  "expected_runs_per_configuration": 3,
+  "configuration_count": 1,
+  "successful_runs": 3,
+  "failed_runs": 0,
+  "configurations": [
+    {
+      "name": "open-loop-500-rps-delay-1ms-concurrency-16",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "open-loop-500-rps-delay-1ms-concurrency-16",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 11.038999999999987,
+            "p95": 12.349999999999909,
+            "p99": 15.001999999999953
+          },
+          "throughput_requests_per_second": 497.93233597486443,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "open-loop-500-rps-delay-1ms-concurrency-16",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 10.983000000000004,
+            "p95": 12.625999999999976,
+            "p99": 14.625
+          },
+          "throughput_requests_per_second": 497.7268813329524,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "open-loop-500-rps-delay-1ms-concurrency-16",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 10.996999999999957,
+            "p95": 12.533000000000015,
+            "p99": 15.126999999999953
+          },
+          "throughput_requests_per_second": 497.63944728181866,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 10.996999999999957,
+            "minimum": 10.983000000000004,
+            "maximum": 11.038999999999987,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 12.533000000000015,
+            "minimum": 12.349999999999909,
+            "maximum": 12.625999999999976,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 15.001999999999953,
+            "minimum": 14.625,
+            "maximum": 15.126999999999953,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 497.7268813329524,
+          "minimum": 497.63944728181866,
+          "maximum": 497.93233597486443,
+          "sample_count": 3
+        }
+      }
+    }
+  ]
+}

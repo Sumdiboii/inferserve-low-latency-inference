@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import subprocess
@@ -13,17 +14,29 @@ from statistics import median
 from pathlib import Path
 from typing import Any
 
-from scripts.plot_benchmark_results import load_metrics, nearest_rank
+if __package__:
+    from .plot_benchmark_results import load_metrics, nearest_rank
+else:
+    from plot_benchmark_results import load_metrics, nearest_rank
 
 
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 PATTERNS = {"fixed-rate", "burst", "poisson", "closed-loop"}
 RUNS_PER_CONFIGURATION = 3
+MAX_OPEN_LOOP_CONCURRENCY = 64
 
 
 def resolve_path(value: str, base: Path) -> Path:
     path = Path(value).expanduser()
     return path if path.is_absolute() else (base / path).resolve()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def require_string(run: dict[str, Any], key: str, run_name: str) -> str:
@@ -48,6 +61,160 @@ def require_number(run: dict[str, Any], key: str, run_name: str) -> float:
     if result < 0:
         raise ValueError(f"run '{run_name}': '{key}' must be non-negative")
     return result
+
+
+def server_configuration_for_run(
+    config: dict[str, Any],
+    run: dict[str, Any],
+    run_name: str,
+    repository_root: Path,
+) -> dict[str, Any] | None:
+    default_server = config.get("server", {})
+    run_server = run.get("server", {})
+    if not isinstance(default_server, dict) or not isinstance(run_server, dict):
+        raise ValueError(f"run '{run_name}': 'server' must be an object")
+    server = {**default_server, **run_server}
+    if not server:
+        return None
+
+    backend = server.get("backend")
+    if backend not in ("synthetic", "onnx"):
+        raise ValueError(f"run '{run_name}': server 'backend' must be 'synthetic' or 'onnx'")
+    model_value = server.get("model")
+    model = None
+    model_sha256 = None
+    if backend == "onnx":
+        if not isinstance(model_value, str) or not model_value:
+            raise ValueError(f"run '{run_name}': ONNX server configuration requires a model path")
+        model_path = resolve_path(model_value, repository_root)
+        if not model_path.is_file():
+            raise FileNotFoundError(f"run '{run_name}': server model not found: {model_path}")
+        model = model_value
+        model_sha256 = sha256_file(model_path)
+    elif model_value is not None:
+        raise ValueError(f"run '{run_name}': synthetic server configuration must not specify a model")
+
+    executable_value = server.get("executable")
+    executable = None
+    executable_sha256 = None
+    if executable_value is not None:
+        if not isinstance(executable_value, str) or not executable_value:
+            raise ValueError(f"run '{run_name}': server 'executable' must be a non-empty path")
+        executable_path = resolve_path(executable_value, repository_root)
+        if not executable_path.is_file():
+            raise FileNotFoundError(f"run '{run_name}': server executable not found: {executable_path}")
+        executable = executable_value
+        executable_sha256 = sha256_file(executable_path)
+
+    max_batch_size = server.get("max_batch_size")
+    if isinstance(max_batch_size, bool) or not isinstance(max_batch_size, int) or max_batch_size < 1:
+        raise ValueError(f"run '{run_name}': server 'max_batch_size' must be a positive integer")
+    max_batch_delay_ms = server.get("max_batch_delay_ms")
+    if isinstance(max_batch_delay_ms, bool) or not isinstance(max_batch_delay_ms, int) or max_batch_delay_ms < 0:
+        raise ValueError(f"run '{run_name}': server 'max_batch_delay_ms' must be a non-negative integer")
+
+    return {
+        "backend": backend,
+        "executable": executable,
+        "executable_sha256": executable_sha256,
+        "model": model,
+        "model_sha256": model_sha256,
+        "max_batch_size": max_batch_size,
+        "max_batch_delay_ms": max_batch_delay_ms,
+    }
+
+
+def collect_source_provenance(repository_root: Path) -> dict[str, Any]:
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repository_root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    ).stdout.decode("utf-8").strip()
+    status = subprocess.run(
+        ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+        cwd=repository_root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    ).stdout
+    tracked_diff = subprocess.run(
+        ["git", "diff", "HEAD", "--binary"],
+        cwd=repository_root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    ).stdout
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+        cwd=repository_root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    ).stdout.decode("utf-8").split("\0")
+
+    fingerprint = hashlib.sha256()
+    fingerprint.update(tracked_diff)
+    included_untracked: list[str] = []
+    for relative_path in untracked:
+        if not relative_path:
+            continue
+        path = Path(relative_path)
+        if path.parts[0] in {"build", "experiment-results"}:
+            continue
+        file_path = repository_root / path
+        if not file_path.is_file():
+            continue
+        included_untracked.append(relative_path)
+        fingerprint.update(relative_path.encode("utf-8"))
+        fingerprint.update(b"\0")
+        with file_path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                fingerprint.update(chunk)
+
+    return {
+        "source_revision": revision,
+        "source_tree_dirty": bool(status),
+        "source_state_sha256": fingerprint.hexdigest(),
+        "source_untracked_files": included_untracked,
+    }
+
+
+def enrich_metadata_sidecar(
+    metadata_path: Path,
+    server_configuration: dict[str, Any] | None,
+    source_provenance: dict[str, Any],
+    experiment_config_sha256: str,
+    run_configuration_sha256: str,
+    load_generator_executable_sha256: str,
+) -> None:
+    with metadata_path.open("r", encoding="utf-8") as source:
+        metadata = json.load(source)
+    if not isinstance(metadata, dict):
+        raise ValueError("metadata sidecar is not a JSON object")
+
+    backend_identities = {
+        "onnx": "ONNX Runtime CPU",
+        "synthetic": "Synthetic controlled backend (non-model work)",
+    }
+    metadata["backend_identity"] = (
+        backend_identities[server_configuration["backend"]]
+        if server_configuration is not None
+        else None
+    )
+    metadata["server_configuration"] = server_configuration
+    metadata["server_configuration_status"] = (
+        "declared in experiment configuration; listening server process not verified"
+        if server_configuration is not None
+        else "not provided in experiment configuration"
+    )
+    metadata["load_generator_executable_sha256"] = load_generator_executable_sha256
+    metadata["provenance_schema_version"] = 1
+    metadata.update(source_provenance)
+    metadata["experiment_config_sha256"] = experiment_config_sha256
+    metadata["run_configuration_sha256"] = run_configuration_sha256
+    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
 
 def build_load_generator_command(
@@ -78,6 +245,17 @@ def build_load_generator_command(
     if warmup_count > 0 and warmup_count >= count:
         raise ValueError(f"run '{name}': 'warmup_count' must be less than 'count'")
     command.extend(["--warmup-count", str(warmup_count)])
+
+    if "concurrency" in run:
+        if pattern == "closed-loop":
+            raise ValueError(f"run '{name}': 'concurrency' is not valid for closed-loop traffic")
+        concurrency = require_integer(run, "concurrency", name)
+        if not 1 <= concurrency <= MAX_OPEN_LOOP_CONCURRENCY:
+            raise ValueError(
+                f"run '{name}': 'concurrency' must be between 1 and "
+                f"{MAX_OPEN_LOOP_CONCURRENCY}"
+            )
+        command.extend(["--concurrency", str(concurrency)])
 
     http = run.get("http")
     if http is not None:
@@ -191,9 +369,34 @@ def run_experiment(
     config_path: Path,
     load_generator_override: Path | None = None,
     output_dir_override: Path | None = None,
+    run_name: str | None = None,
 ) -> tuple[list[dict[str, Any]], bool]:
     config, runs, config_base = load_config(config_path)
+    if run_name is not None:
+        runs = [run for run in runs if run.get("name") == run_name]
+        if not runs:
+            raise ValueError(f"experiment configuration has no run named '{run_name}'")
     repository_root = Path(__file__).resolve().parent.parent
+    source_provenance = collect_source_provenance(repository_root)
+    experiment_config_sha256 = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    run_contexts: dict[str, tuple[dict[str, Any] | None, str]] = {}
+    for run in runs:
+        name = require_string(run, "name", "<unnamed>")
+        server_configuration = server_configuration_for_run(config, run, name, repository_root)
+        if "http" in run and server_configuration is None:
+            print(
+                f"Warning: run '{name}' has no server configuration; "
+                "server metadata will remain null"
+            )
+        effective_configuration = json.dumps(
+            {"run": run, "server_configuration": server_configuration},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        run_contexts[name] = (
+            server_configuration,
+            hashlib.sha256(effective_configuration).hexdigest(),
+        )
 
     load_generator_value = (
         str(load_generator_override)
@@ -217,6 +420,7 @@ def run_experiment(
 
     if not load_generator.is_file():
         raise FileNotFoundError(f"load generator executable not found: {load_generator}")
+    load_generator_executable_sha256 = sha256_file(load_generator)
 
     results: list[dict[str, Any]] = []
     configurations: list[dict[str, Any]] = []
@@ -254,6 +458,15 @@ def run_experiment(
                 if completed.returncode == 0 and not missing:
                     status = "succeeded"
                     try:
+                        server_configuration, run_configuration_sha256 = run_contexts[name]
+                        enrich_metadata_sidecar(
+                            metadata_path,
+                            server_configuration,
+                            source_provenance,
+                            experiment_config_sha256,
+                            run_configuration_sha256,
+                            load_generator_executable_sha256,
+                        )
                         validate_run_artifacts(csv_path, metadata_path)
                         latencies, throughput = load_metrics(csv_path)
                         if latencies:
@@ -345,6 +558,7 @@ def main() -> int:
     parser.add_argument("config", type=Path, help="JSON experiment configuration")
     parser.add_argument("--load-generator", type=Path, help="Override the load-generator executable")
     parser.add_argument("--output-dir", type=Path, help="Override the configured output directory")
+    parser.add_argument("--run-name", help="Run only the named workload from the configuration")
     arguments = parser.parse_args()
 
     config_path = arguments.config.resolve()
@@ -353,6 +567,7 @@ def main() -> int:
             config_path,
             arguments.load_generator,
             arguments.output_dir,
+            arguments.run_name,
         )
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"FAILED: {error}", file=sys.stderr)

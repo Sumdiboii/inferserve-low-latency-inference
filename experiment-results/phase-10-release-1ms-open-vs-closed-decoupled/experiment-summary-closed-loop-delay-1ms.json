@@ -1,0 +1,90 @@
+{
+  "status": "complete",
+  "expected_runs_per_configuration": 3,
+  "configuration_count": 1,
+  "successful_runs": 3,
+  "failed_runs": 0,
+  "configurations": [
+    {
+      "name": "closed-loop-delay-1ms",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "closed-loop-delay-1ms",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 11.393999999999323,
+            "p95": 12.538999999999987,
+            "p99": 13.864999999999782
+          },
+          "throughput_requests_per_second": 87.49727008517334,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "closed-loop-delay-1ms",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 11.615999999999985,
+            "p95": 12.484999999998763,
+            "p99": 14.253999999998996
+          },
+          "throughput_requests_per_second": 86.55094401547393,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "closed-loop-delay-1ms",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 11.913000000000466,
+            "p95": 12.577999999999975,
+            "p99": 14.925000000000182
+          },
+          "throughput_requests_per_second": 84.26409344348673,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 11.615999999999985,
+            "minimum": 11.393999999999323,
+            "maximum": 11.913000000000466,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 12.538999999999987,
+            "minimum": 12.484999999998763,
+            "maximum": 12.577999999999975,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 14.253999999998996,
+            "minimum": 13.864999999999782,
+            "maximum": 14.925000000000182,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 86.55094401547393,
+          "minimum": 84.26409344348673,
+          "maximum": 87.49727008517334,
+          "sample_count": 3
+        }
+      }
+    }
+  ]
+}

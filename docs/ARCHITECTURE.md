@@ -1,8 +1,10 @@
 # InferServe v1 architecture
 
-InferServe is a C++20 CPU inference server for measuring how dynamic batching
-policy affects throughput and tail latency. This document describes the
-**intended v1 architecture** and records implemented backend behavior below.
+InferServe is a single-machine C++20 inference-serving systems prototype and
+measurement harness for studying admission, dynamic batching, queueing, and
+tail latency. It is not a production inference API or a general capacity
+benchmark. This document describes the **intended v1 architecture** and
+records implemented backend behavior below.
 
 ## Design boundaries
 
@@ -11,7 +13,9 @@ execution coordination, and server-side measurements. HTTP is an adapter at
 the edge, not part of core inference logic. The load generator is a separate
 process. Phase 10 uses its fixed-rate open-loop mode for independently
 scheduled arrivals; a completion-coupled closed-loop mode is also available
-for the mechanism-level comparison described below.
+for the mechanism-level comparison described below. HTTP request headers and
+body share a fixed two-second receive deadline; incomplete requests receive
+408 and release their client worker.
 
 The inference backend is also behind a boundary. A synthetic backend provides
 controlled, explicitly non-model work for experiments; it must never be
@@ -114,22 +118,26 @@ The load generator's completion latency is measured from the scheduled arrival
 to the completion observed by the client. It includes client scheduling delay,
 HTTP connection setup/teardown, the admission request, completion polling, and
 polling detection delay. It is therefore a client-observed end-to-end measure,
-not backend execution time. Backend execution and internal queue intervals are
-not exported in the Phase 10 CSV format.
+not backend execution time. The archived Phase 10 CSVs do not contain actual
+batch sizes or server-stage intervals; the separately labeled instrumented
+rerun exports actual batch size and admission-queue, batch-formation,
+dispatch-queue, and backend-execution intervals. Those server measurements do
+not include HTTP handling, client-side dispatch, or completion polling.
 
 In open-loop mode, arrivals are scheduled independently of earlier
-completions. The four load-generator workers can become busy; `actual_send_ms`
-is recorded immediately before the request callback, so `dispatch_lag_ms`
+completions. For HTTP, request submission and terminal-result polling use
+separate worker pools so a request waiting on completion polling does not occupy
+a submission worker. `--concurrency` sets the number of workers in each pool;
+the default is four and the CLI accepts values up to 64. The submission and
+completion queues are each bounded at 1,024 entries. `actual_send_ms` is
+recorded immediately before the submission callback, so `dispatch_lag_ms`
 measures client callback-dispatch delay before HTTP DNS/connect/send. It is not
-a wire-send timestamp or server queue measurement. In closed-loop mode, one
-request is sent and completed before the next is scheduled, so its effective
-offered rate falls as completion latency rises. The two modes are not
-rate-matched workloads.
-
-New instrumented request CSVs also record actual formed batch size and the
-server admission-queue, batch-formation, dispatch-queue, and backend execution
-intervals. These local server measurements do not include HTTP handling,
-client-side dispatch, or completion polling.
+a wire-send timestamp or server queue measurement. Completion still includes
+the 10 ms polling interval and detection delay. A low configured concurrency
+can limit submission or result collection, so it must be recorded and checked
+when interpreting throughput. In closed-loop mode, one request is sent and
+completed before the next is scheduled, so its effective offered rate falls as
+completion latency rises. The two modes are not rate-matched workloads.
 
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import tempfile
@@ -7,6 +8,7 @@ from pathlib import Path
 from scripts.run_experiment import (
     aggregate_configuration,
     build_load_generator_command,
+    server_configuration_for_run,
     run_experiment,
 )
 
@@ -53,6 +55,11 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 json.dumps({
                     "load_generator": executable.name,
                     "output_dir": "results",
+                    "server": {
+                        "backend": "synthetic",
+                        "max_batch_size": 1,
+                        "max_batch_delay_ms": 0,
+                    },
                     "runs": [
                         {"name": "burst-one", "pattern": "burst", "count": 3},
                         {"name": "fixed-two", "pattern": "fixed-rate", "count": 4, "rate": 2},
@@ -77,6 +84,52 @@ Path(str(csv_path) + ".metadata.json").write_text(
                     run_dir = root / "results" / name / f"run-{repetition}"
                     self.assertTrue((run_dir / "requests.csv").is_file())
                     self.assertTrue((run_dir / "requests.csv.metadata.json").is_file())
+                    metadata = json.loads(
+                        (run_dir / "requests.csv.metadata.json").read_text(encoding="utf-8")
+                    )
+                    self.assertEqual(
+                        metadata["backend_identity"],
+                        "Synthetic controlled backend (non-model work)",
+                    )
+                    self.assertEqual(metadata["server_configuration"]["max_batch_size"], 1)
+                    self.assertEqual(
+                        metadata["server_configuration_status"],
+                        "declared in experiment configuration; listening server process not verified",
+                    )
+                    self.assertRegex(metadata["source_revision"], r"^[0-9a-f]{40,64}$")
+                    self.assertIsInstance(metadata["source_tree_dirty"], bool)
+                    self.assertRegex(metadata["source_state_sha256"], r"^[0-9a-f]{64}$")
+                    self.assertRegex(metadata["experiment_config_sha256"], r"^[0-9a-f]{64}$")
+                    self.assertRegex(metadata["run_configuration_sha256"], r"^[0-9a-f]{64}$")
+                    self.assertRegex(metadata["load_generator_executable_sha256"], r"^[0-9a-f]{64}$")
+
+    def test_server_configuration_fingerprints_model_and_executable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / "model.onnx"
+            executable = root / "inferserve"
+            model.write_bytes(b"model fixture")
+            executable.write_bytes(b"server executable")
+            server = server_configuration_for_run(
+                {"server": {
+                    "backend": "onnx",
+                    "model": "model.onnx",
+                    "executable": "inferserve",
+                    "max_batch_size": 8,
+                    "max_batch_delay_ms": 1,
+                }},
+                {"name": "onnx", "http": {"host": "127.0.0.1", "port": 8080}},
+                "onnx",
+                root,
+            )
+
+        self.assertIsNotNone(server)
+        self.assertEqual(server["backend"], "onnx")
+        self.assertEqual(server["model_sha256"], hashlib.sha256(b"model fixture").hexdigest())
+        self.assertEqual(
+            server["executable_sha256"],
+            hashlib.sha256(b"server executable").hexdigest(),
+        )
 
     def test_success_without_artifacts_is_failed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -97,6 +150,33 @@ Path(str(csv_path) + ".metadata.json").write_text(
             self.assertFalse(all_succeeded)
             self.assertEqual(results[0]["status"], "failed")
             self.assertIn("missing-artifacts", results[0]["detail"])
+
+    def test_run_name_selects_only_requested_workload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            executable = self.make_fake_load_generator(root)
+            config = root / "experiment.json"
+            config.write_text(
+                json.dumps({
+                    "load_generator": executable.name,
+                    "output_dir": "results",
+                    "runs": [
+                        {"name": "first", "pattern": "burst", "count": 1},
+                        {"name": "second", "pattern": "burst", "count": 1},
+                    ],
+                }),
+                encoding="utf-8",
+            )
+
+            results, all_succeeded = run_experiment(config, run_name="second")
+
+            self.assertTrue(all_succeeded)
+            self.assertEqual([result["name"] for result in results], ["second"] * 3)
+            summary = json.loads((root / "results" / "experiment-summary.json").read_text())
+            self.assertEqual([item["name"] for item in summary["configurations"]], ["second"])
+
+            with self.assertRaisesRegex(ValueError, "no run named"):
+                run_experiment(config, run_name="missing")
 
     def test_stale_artifacts_cannot_satisfy_success_check(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -358,6 +438,38 @@ Path(str(csv_path) + ".metadata.json").write_text("{not-json\\n", encoding="utf-
             build_load_generator_command(
                 load_generator,
                 {"name": "invalid", "pattern": "burst", "count": 3, "warmup_count": 3},
+                csv_path,
+            )
+
+    def test_open_loop_concurrency_is_forwarded_and_validated(self):
+        load_generator = Path("/tmp/inferserve_load_generator")
+        csv_path = Path("/tmp/requests.csv")
+        command = build_load_generator_command(
+            load_generator,
+            {"name": "parallel", "pattern": "fixed-rate", "count": 5, "rate": 2, "concurrency": 32},
+            csv_path,
+        )
+        self.assertIn("--concurrency", command)
+        self.assertEqual(command[command.index("--concurrency") + 1], "32")
+
+        for concurrency in (0, 65):
+            with self.subTest(concurrency=concurrency):
+                with self.assertRaisesRegex(ValueError, "concurrency"):
+                    build_load_generator_command(
+                        load_generator,
+                        {
+                            "name": "invalid-concurrency",
+                            "pattern": "burst",
+                            "count": 5,
+                            "concurrency": concurrency,
+                        },
+                        csv_path,
+                    )
+
+        with self.assertRaisesRegex(ValueError, "not valid for closed-loop"):
+            build_load_generator_command(
+                load_generator,
+                {"name": "closed", "pattern": "closed-loop", "count": 5, "concurrency": 2},
                 csv_path,
             )
 

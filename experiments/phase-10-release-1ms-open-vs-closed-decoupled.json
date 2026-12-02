@@ -1,0 +1,29 @@
+{
+  "load_generator": "../build/release-validation/inferserve_load_generator",
+  "output_dir": "../experiment-results/phase-10-release-1ms-open-vs-closed-decoupled",
+  "server": {
+    "backend": "onnx",
+    "executable": "build/release-validation/inferserve",
+    "model": "tests/data/identity_dynamic_batch_2.onnx",
+    "max_batch_size": 8,
+    "max_batch_delay_ms": 1
+  },
+  "runs": [
+    {
+      "name": "open-loop-500-rps-delay-1ms-concurrency-16",
+      "pattern": "fixed-rate",
+      "count": 1100,
+      "rate": 500,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "http": { "host": "127.0.0.1", "port": 18400 }
+    },
+    {
+      "name": "closed-loop-delay-1ms",
+      "pattern": "closed-loop",
+      "count": 1100,
+      "warmup_count": 100,
+      "http": { "host": "127.0.0.1", "port": 18401 }
+    }
+  ]
+}

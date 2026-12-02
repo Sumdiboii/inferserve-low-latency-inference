@@ -12,6 +12,7 @@
 namespace inferserve::load_generator {
 
 inline constexpr std::size_t kOpenLoopWorkerCount = 4;
+inline constexpr std::size_t kMaxOpenLoopConcurrency = 64;
 
 struct RequestResult {
     // HTTP 202 confirms admission, while a terminal HTTP 200 confirms inference completion observed by the client.
@@ -53,10 +54,21 @@ struct RequestTimestamps {
     RequestResult result{};
 };
 
+struct RequestSubmission {
+    RequestResult result;
+    std::function<RequestResult()> await_completion;
+};
+
 [[nodiscard]] std::vector<RequestTimestamps> execute_open_loop(
     const std::vector<double>& scheduled_arrivals_seconds,
-    const std::function<void(std::size_t, double)>& execute_request);
+    const std::function<void(std::size_t, double)>& execute_request,
+    std::size_t concurrency = kOpenLoopWorkerCount);
 [[nodiscard]] std::vector<RequestTimestamps> execute_open_loop_with_results(
     const std::vector<double>& scheduled_arrivals_seconds,
-    const std::function<RequestResult(std::size_t, double)>& execute_request);
+    const std::function<RequestResult(std::size_t, double)>& execute_request,
+    std::size_t concurrency = kOpenLoopWorkerCount);
+[[nodiscard]] std::vector<RequestTimestamps> execute_open_loop_async_with_results(
+    const std::vector<double>& scheduled_arrivals_seconds,
+    const std::function<RequestSubmission(std::size_t, double)>& submit_request,
+    std::size_t concurrency = kOpenLoopWorkerCount);
 }  // namespace inferserve::load_generator

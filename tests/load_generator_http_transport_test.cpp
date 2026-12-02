@@ -76,29 +76,35 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
     const auto send_request = [&](std::size_t, double) {
         return inferserve::load_generator::send_infer_request("127.0.0.1", runtime.port());
     };
-    const auto open_records = inferserve::load_generator::execute_open_loop_with_results({0.0}, send_request);
+    const auto submit_request = [&](std::size_t, double) {
+        return inferserve::load_generator::submit_infer_request("127.0.0.1", runtime.port());
+    };
+    const auto open_records = inferserve::load_generator::execute_open_loop_async_with_results(
+        std::vector<double>(8, 0.0), submit_request, 4);
     const auto closed_records = inferserve::load_generator::execute_closed_loop_with_results(1, send_request);
 
-    const bool backend_processed_requests = backend.wait_for_inferences(2);
+    const bool backend_processed_requests = backend.wait_for_inferences(9);
     shutdown_requested = 1;
     server_thread.join();
 
-    ASSERT_EQ(open_records.size(), 1);
+    ASSERT_EQ(open_records.size(), 8);
     ASSERT_EQ(closed_records.size(), 1);
-    EXPECT_TRUE(open_records.front().result.success) << open_records.front().result.error;
-    EXPECT_EQ(open_records.front().result.http_status, 200);
-    EXPECT_TRUE(open_records.front().result.http_acknowledged);
-    EXPECT_EQ(open_records.front().result.server_batch_size, 1U);
-    EXPECT_TRUE(open_records.front().result.server_queue_wait_ns.has_value());
-    EXPECT_TRUE(open_records.front().result.server_batch_wait_ns.has_value());
-    EXPECT_TRUE(open_records.front().result.server_dispatch_wait_ns.has_value());
-    EXPECT_TRUE(open_records.front().result.server_execution_ns.has_value());
+    for (const auto& record : open_records) {
+        EXPECT_TRUE(record.result.success) << record.result.error;
+        EXPECT_EQ(record.result.http_status, 200);
+        EXPECT_TRUE(record.result.http_acknowledged);
+        EXPECT_TRUE(record.result.server_batch_size.has_value());
+        EXPECT_TRUE(record.result.server_queue_wait_ns.has_value());
+        EXPECT_TRUE(record.result.server_batch_wait_ns.has_value());
+        EXPECT_TRUE(record.result.server_dispatch_wait_ns.has_value());
+        EXPECT_TRUE(record.result.server_execution_ns.has_value());
+        EXPECT_LE(record.scheduled_arrival, record.actual_send);
+        EXPECT_LE(record.actual_send, record.completion);
+    }
     EXPECT_TRUE(closed_records.front().result.success) << closed_records.front().result.error;
     EXPECT_EQ(closed_records.front().result.http_status, 200);
     EXPECT_TRUE(closed_records.front().result.http_acknowledged);
     EXPECT_TRUE(backend_processed_requests);
-    EXPECT_LE(open_records.front().scheduled_arrival, open_records.front().actual_send);
-    EXPECT_LE(open_records.front().actual_send, open_records.front().completion);
     EXPECT_LE(closed_records.front().scheduled_arrival, closed_records.front().actual_send);
     EXPECT_LE(closed_records.front().actual_send, closed_records.front().completion);
 }

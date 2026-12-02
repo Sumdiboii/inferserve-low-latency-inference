@@ -14,7 +14,10 @@ namespace {
 
 using namespace std::chrono_literals;
 using inferserve::load_generator::execute_open_loop;
+using inferserve::load_generator::execute_open_loop_async_with_results;
 using inferserve::load_generator::execute_open_loop_with_results;
+using inferserve::load_generator::RequestResult;
+using inferserve::load_generator::RequestSubmission;
 using inferserve::load_generator::RequestTimestamps;
 
 TEST(OpenLoopExecutor, LaterArrivalStartsWhileEarlierExecutionIsStillBlocked)
@@ -89,6 +92,69 @@ TEST(OpenLoopExecutor, UsesBoundedWorkersForManySimultaneousArrivals)
     EXPECT_TRUE(worker_limit_reached);
     EXPECT_EQ(maximum_active_callbacks, 4U);
     EXPECT_EQ(callback_threads.size(), 4U);
+}
+
+TEST(OpenLoopExecutor, ContinuesSubmittingWhileCompletionCallbacksAreBlocked)
+{
+    constexpr std::size_t request_count = 8;
+    constexpr std::size_t concurrency = 2;
+    std::mutex mutex;
+    std::condition_variable condition;
+    std::size_t submitted_count = 0;
+    std::size_t active_completions = 0;
+    std::size_t maximum_active_completions = 0;
+    bool release_completions = false;
+    std::vector<double> arrivals(request_count, 0.0);
+    std::vector<RequestTimestamps> records;
+
+    std::thread scheduler([&] {
+        records = execute_open_loop_async_with_results(
+            arrivals,
+            [&](std::size_t, double) {
+                {
+                    std::lock_guard lock(mutex);
+                    ++submitted_count;
+                }
+                condition.notify_all();
+                return RequestSubmission{
+                    RequestResult{true, 202, {}, true, false, true},
+                    [&] {
+                        std::unique_lock lock(mutex);
+                        ++active_completions;
+                        maximum_active_completions =
+                            std::max(maximum_active_completions, active_completions);
+                        condition.notify_all();
+                        condition.wait(lock, [&] { return release_completions; });
+                        --active_completions;
+                        return RequestResult{true, 200, {}, true, false, true};
+                    }};
+            },
+            concurrency);
+    });
+
+    bool all_requests_submitted = false;
+    {
+        std::unique_lock lock(mutex);
+        all_requests_submitted = condition.wait_for(
+            lock, 1s, [&] {
+                return submitted_count == request_count && active_completions == concurrency;
+            });
+        release_completions = true;
+    }
+    condition.notify_all();
+    scheduler.join();
+
+    EXPECT_TRUE(all_requests_submitted);
+    EXPECT_EQ(submitted_count, request_count);
+    EXPECT_EQ(maximum_active_completions, concurrency);
+    ASSERT_EQ(records.size(), request_count);
+    for (const RequestTimestamps& record : records) {
+        EXPECT_TRUE(record.result.success);
+        EXPECT_TRUE(record.result.http_acknowledged);
+        EXPECT_EQ(record.result.http_status, 200);
+        EXPECT_LE(record.scheduled_arrival, record.actual_send);
+        EXPECT_LE(record.actual_send, record.completion);
+    }
 }
 
 TEST(OpenLoopExecutor, BoundsPendingQueueAndRecordsUndispatchedArrivals)

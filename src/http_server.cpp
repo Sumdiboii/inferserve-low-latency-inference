@@ -2,9 +2,11 @@
 
 #include <inferserve/completion_registry.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <charconv>
+#include <chrono>
 #include <cctype>
 #include <cmath>
 #include <cstring>
@@ -28,6 +30,7 @@ namespace {
 constexpr std::size_t kMaxRequestHeaderSize = 16 * 1024;
 constexpr std::size_t kMaxRequestBodySize = 1024 * 1024;
 constexpr std::size_t kClientWorkerCount = 4;
+constexpr auto kClientRequestTimeout = std::chrono::seconds(2);
 
 void skip_whitespace(std::string_view text, std::size_t& position)
 {
@@ -163,6 +166,8 @@ bool receive_more(int client,
                   std::array<char, 2048>& buffer,
                   std::string& request,
                   std::size_t max_bytes_to_receive,
+                  std::chrono::steady_clock::time_point deadline,
+                  bool& request_timed_out,
                   const std::atomic<bool>& stopping,
                   const volatile std::sig_atomic_t* shutdown_requested)
 {
@@ -170,8 +175,16 @@ bool receive_more(int client,
         return false;
     }
     while (!stopping.load() && (shutdown_requested == nullptr || *shutdown_requested == 0)) {
+        const auto remaining = deadline - std::chrono::steady_clock::now();
+        if (remaining <= std::chrono::steady_clock::duration::zero()) {
+            request_timed_out = true;
+            return false;
+        }
         pollfd connection{client, POLLIN, 0};
-        const int ready = ::poll(&connection, 1, 100);
+        const auto poll_timeout = std::min(
+            std::chrono::milliseconds(100),
+            std::chrono::ceil<std::chrono::milliseconds>(remaining));
+        const int ready = ::poll(&connection, 1, static_cast<int>(poll_timeout.count()));
         if (ready < 0) {
             if (errno == EINTR) {
                 continue;
@@ -227,9 +240,14 @@ void handle_client(int client,
 {
     std::string request;
     std::array<char, 2048> buffer{};
+    const auto request_deadline = std::chrono::steady_clock::now() + kClientRequestTimeout;
+    bool request_timed_out = false;
     while (request.size() < kMaxRequestHeaderSize && request.find("\r\n\r\n") == std::string::npos) {
-        if (!receive_more(client, buffer, request, kMaxRequestHeaderSize - request.size(), stopping,
-                          shutdown_requested)) {
+        if (!receive_more(client, buffer, request, kMaxRequestHeaderSize - request.size(), request_deadline,
+                          request_timed_out, stopping, shutdown_requested)) {
+            if (request_timed_out) {
+                send_all(client, response(408, "Request Timeout", "{\"error\":\"request timed out\"}"));
+            }
             return;
         }
     }
@@ -334,9 +352,14 @@ void handle_client(int client,
         while (request.size() - body_start < *body_length) {
             const std::size_t body_bytes_received = request.size() - body_start;
             const std::size_t body_bytes_remaining = *body_length - body_bytes_received;
-            if (!receive_more(client, buffer, request, body_bytes_remaining, stopping, shutdown_requested)) {
+            if (!receive_more(client, buffer, request, body_bytes_remaining, request_deadline,
+                              request_timed_out, stopping, shutdown_requested)) {
                 if (stopping.load() ||
                     (shutdown_requested != nullptr && *shutdown_requested != 0)) {
+                    return;
+                }
+                if (request_timed_out) {
+                    send_all(client, response(408, "Request Timeout", "{\"error\":\"request timed out\"}"));
                     return;
                 }
                 send_all(client, response(400, "Bad Request", "{\"error\":\"incomplete request body\"}"));
