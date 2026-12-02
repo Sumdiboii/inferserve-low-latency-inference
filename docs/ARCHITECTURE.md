@@ -146,10 +146,14 @@ Phase 10.4 supports that mechanism-level interpretation only. Its runs did not
 provide a controlled sustained slowdown or a rate-matched causal estimate of
 the bias.
 
-For the benchmark reports, throughput is the generator-side estimate of
-successful dispatched measured requests divided by the measured completion
-window. Warmup rows remain in the CSV but are excluded from latency,
-throughput, and failure summaries. `success` describes a completed inference;
+For the benchmark reports, successful goodput is the generator-side estimate
+of successful dispatched measured requests divided by the interval from the
+first measured scheduled arrival (or generator start when warmup is disabled)
+through the latest measured request-record timestamp. Failed requests
+contribute their recorded completion time; undispatched requests contribute
+their dispatch-attempt time. Warmup rows remain in the CSV but are excluded from latency,
+goodput, and failure summaries. `success` describes a completed inference;
+goodput is undefined for a single measured arrival or a same-time burst.
 HTTP rejection and terminal failure are separate outcomes, while
 `undispatched` identifies requests never sent by the generator. These fields
 must be reported explicitly rather than treating an HTTP 202 admission as a

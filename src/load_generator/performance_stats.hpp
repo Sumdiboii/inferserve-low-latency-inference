@@ -33,6 +33,9 @@ struct PerformanceStatistics {
     std::optional<double> http_acknowledgements_per_second;
 };
 
+// Successful goodput is successful measured requests divided by the interval
+// from measurement start through the latest measured request-record timestamp.
+// It is undefined for a single arrival or a same-time burst.
 // Offered rate uses the scheduled window from generator start through the last arrival,
 // plus one mean inter-arrival interval to account for the final scheduled request.
 [[nodiscard]] PerformanceStatistics calculate_performance_statistics(

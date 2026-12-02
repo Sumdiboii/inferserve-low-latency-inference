@@ -44,7 +44,8 @@ dirty tree reconstructable; preserve the corresponding source changes as well.
 
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and
-`throughput.svg` (dispatched requests completed by the generator per second). The
+`throughput.svg` (successful measured requests per measured outcome-window
+second). The
 input labels are supplied by the two command-line options; the CSV format itself
 does not record the backend type. Use files captured from the matching backend
 runs. The script cannot verify backend identity or whether a file is a smoke run;
@@ -69,9 +70,13 @@ not pure inference execution latency.
 The latency plot uses scheduled-arrival-to-client-observed-completion for
 successful dispatched measured requests. Server execution and pipeline
 intervals are available in the added CSV fields but are not what the latency
-plot summarizes. Throughput is the number of those
-successful dispatched measured requests divided by the generator's measured
-completion window. Warmup rows are excluded from both calculations. Failure,
+plot summarizes. Successful goodput is the number of successful dispatched
+measured requests divided by the interval from the first measured scheduled
+arrival (or generator start when warmup is disabled) through the latest
+measured request-record timestamp. Failed requests contribute their recorded
+completion time; undispatched requests contribute their dispatch-attempt
+time. It is undefined for a single measured arrival or a same-time burst.
+Warmup rows are excluded from both calculations. Failure,
 HTTP rejection, terminal failure, and undispatched requests are retained in the
 CSV and should be reported separately rather than counted as successful
 throughput.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot latency percentiles and completed-request throughput from load-generator CSVs.
+"""Plot latency percentiles and successful goodput from load-generator CSVs.
 
 Usage: python3 scripts/plot_benchmark_results.py --synthetic synthetic.csv --onnx onnx.csv
 """
@@ -19,10 +19,11 @@ REQUIRED_COLUMNS = {"scheduled_arrival_ms", "completion_ms", "error"}
 
 
 def load_metrics(path: Path) -> tuple[list[float], float | None]:
-    """Return scheduled-arrival latency samples and completed-dispatches/second."""
+    """Return scheduled-arrival latencies and successful goodput per measured second."""
     latencies: list[float] = []
-    completion_times: list[float] = []
+    outcome_times: list[float] = []
     scheduled_arrivals: set[float] = set()
+    successful_requests = 0
     with path.open(newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
         if reader.fieldnames is None or not REQUIRED_COLUMNS.issubset(reader.fieldnames):
@@ -31,16 +32,25 @@ def load_metrics(path: Path) -> tuple[list[float], float | None]:
         has_warmup_column = "warmup" in (reader.fieldnames or [])
         has_success_column = "success" in (reader.fieldnames or [])
         has_dispatched_column = "dispatched" in (reader.fieldnames or [])
+        has_actual_send_column = "actual_send_ms" in (reader.fieldnames or [])
+        has_warmup_rows = False
         for line_number, row in enumerate(reader, start=2):
             if has_warmup_column and (row["warmup"] or "").strip().lower() == "true":
+                has_warmup_rows = True
                 continue
             try:
                 scheduled = float(row["scheduled_arrival_ms"])
                 completion = float(row["completion_ms"])
+                actual_send = (
+                    float(row["actual_send_ms"])
+                    if has_actual_send_column
+                    else scheduled
+                )
             except (TypeError, ValueError) as error:
                 raise ValueError(f"{path}:{line_number}: invalid timestamp") from error
 
             scheduled_arrivals.add(scheduled)
+            outcome_times.append(completion)
             error_text = row["error"] or ""
             dispatched = (
                 (row["dispatched"] or "").strip().lower() == "true"
@@ -52,22 +62,24 @@ def load_metrics(path: Path) -> tuple[list[float], float | None]:
                 if has_success_column
                 else dispatched and not error_text
             )
-            if dispatched and successful and completion >= scheduled:
-                latencies.append(completion - scheduled)
-                completion_times.append(completion)
+            if dispatched and successful and completion >= actual_send:
+                successful_requests += 1
+                if completion >= scheduled:
+                    latencies.append(completion - scheduled)
 
     throughput = None
     # A one-request run has no sample window, and a same-time burst measures drain
     # time rather than sustained throughput. Leave both undefined instead of
     # presenting a rate that invites comparison with steady offered-load runs.
-    if len(scheduled_arrivals) > 1 and completion_times:
-        if has_warmup_column:
+    if len(scheduled_arrivals) > 1 and outcome_times:
+        latest_outcome = max(outcome_times)
+        if has_warmup_rows:
             earliest_measured = min(scheduled_arrivals)
-            window_ms = max(completion_times) - earliest_measured
+            window_ms = latest_outcome - earliest_measured
             if window_ms > 0.0:
-                throughput = len(completion_times) * 1000.0 / window_ms
-        elif max(completion_times) > 0.0:
-            throughput = len(completion_times) * 1000.0 / max(completion_times)
+                throughput = successful_requests * 1000.0 / window_ms
+        elif latest_outcome > 0.0:
+            throughput = successful_requests * 1000.0 / latest_outcome
     return latencies, throughput
 
 
@@ -143,7 +155,7 @@ def write_throughput_plot(path: Path, rates: list[float | None]) -> None:
     chart_width, chart_height = width - left - right, height - top - bottom
     maximum = max((rate for rate in rates if rate is not None), default=1.0) or 1.0
     maximum *= 1.15
-    parts = _svg_start("Completed-dispatch throughput by backend", width, height)
+    parts = _svg_start("Successful goodput by backend", width, height)
     parts.append(_text(22, top + chart_height / 2, "Requests per second", size=14))
     parts[-1] = parts[-1].replace('text-anchor="middle"', 'text-anchor="middle" transform="rotate(-90 22 ' + f'{top + chart_height / 2:g}' + ')"')
     for tick in range(5):

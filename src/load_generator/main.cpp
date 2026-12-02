@@ -286,7 +286,8 @@ int main(int argc, char* argv[])
         } else {
             std::cout << "request latency from scheduled arrival (ms): n/a\n";
         }
-        print_rate("throughput (completed dispatched requests)", performance.throughput_requests_per_second);
+        print_rate("successful goodput (per measured outcome window)",
+                   performance.throughput_requests_per_second);
         print_rate("offered rate (scheduled requests)", performance.offered_requests_per_second);
         print_rate("HTTP acknowledgement rate (successful 2xx; 202 means admitted, not inference complete)",
                    performance.http_acknowledgements_per_second);

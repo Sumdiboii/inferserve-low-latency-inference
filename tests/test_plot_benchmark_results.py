@@ -18,7 +18,34 @@ class BenchmarkPlotTest(unittest.TestCase):
                 writer.writerow({"scheduled_arrival_ms": "30", "completion_ms": "100", "error": "request not dispatched: pending queue is full"})
             latencies, throughput = load_metrics(path)
         self.assertEqual(latencies, [20.0, 30.0])
-        self.assertAlmostEqual(throughput, 40.0)
+        self.assertAlmostEqual(throughput, 20.0)
+
+    def test_late_failure_extends_successful_goodput_window(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "records.csv"
+            path.write_text(
+                "scheduled_arrival_ms,actual_send_ms,completion_ms,error,warmup,dispatched,success\n"
+                "0,200,100,,false,true,true\n"
+                "1000,1100,1200,,false,true,true\n"
+                "2000,2100,5000,terminal inference failure,false,true,false\n",
+                encoding="utf-8",
+            )
+            latencies, throughput = load_metrics(path)
+        self.assertEqual(latencies, [200.0])
+        self.assertAlmostEqual(throughput, 1.0 * 1000.0 / 5000.0)
+
+    def test_all_failed_requests_have_zero_successful_goodput(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "records.csv"
+            path.write_text(
+                "scheduled_arrival_ms,completion_ms,error,warmup,dispatched,success\n"
+                "0,100,rejected,false,true,false\n"
+                "1000,2000,terminal failure,false,true,false\n",
+                encoding="utf-8",
+            )
+            latencies, throughput = load_metrics(path)
+        self.assertEqual(latencies, [])
+        self.assertEqual(throughput, 0.0)
 
     def test_empty_latency_samples_and_nearest_rank(self):
         self.assertIsNone(nearest_rank([], 0.95))
@@ -80,20 +107,20 @@ class BenchmarkPlotTest(unittest.TestCase):
             )
             latencies, throughput = load_metrics(path)
             self.assertEqual(latencies, [100.0])
-            self.assertAlmostEqual(throughput, 1.0 * 1000.0 / 100.0)
+            self.assertAlmostEqual(throughput, 1.0 * 1000.0 / 3100.0)
 
     def test_empty_warmup_values_are_treated_as_measured(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "records.csv"
             path.write_text(
                 "scheduled_arrival_ms,completion_ms,error,warmup\n"
-                "0,10,,\n"
-                "100,110,,false\n",
+                "1000,1010,,\n"
+                "2000,2010,,false\n",
                 encoding="utf-8",
             )
             latencies, throughput = load_metrics(path)
             self.assertEqual(latencies, [10.0, 10.0])
-            self.assertAlmostEqual(throughput, 2.0 * 1000.0 / 110.0)
+            self.assertAlmostEqual(throughput, 2.0 * 1000.0 / 2010.0)
 
     def test_legacy_csv_without_error_column_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

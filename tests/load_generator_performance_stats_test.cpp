@@ -56,7 +56,23 @@ TEST(PerformanceStatistics, HandlesSingleSamplePercentilesAndUndefinedOfferedRat
     EXPECT_DOUBLE_EQ(statistics.latency_ms->p95_ms, 37.0);
     EXPECT_DOUBLE_EQ(statistics.latency_ms->p99_ms, 37.0);
     EXPECT_FALSE(statistics.offered_requests_per_second.has_value());
+    EXPECT_FALSE(statistics.throughput_requests_per_second.has_value());
     EXPECT_FALSE(statistics.http_acknowledgements_per_second.has_value());
+}
+
+TEST(PerformanceStatistics, SameTimeBurstHasNoSuccessfulGoodputRate)
+{
+    const auto origin = std::chrono::steady_clock::time_point{};
+    const std::vector<RequestTimestamps> records{
+        record(0, origin, origin, origin + 10ms, origin + 20ms),
+        record(1, origin, origin, origin + 20ms, origin + 30ms),
+        record(2, origin, origin, origin + 30ms, origin + 40ms),
+    };
+
+    const PerformanceStatistics statistics = calculate_performance_statistics(records);
+
+    EXPECT_FALSE(statistics.offered_requests_per_second.has_value());
+    EXPECT_FALSE(statistics.throughput_requests_per_second.has_value());
 }
 
 TEST(PerformanceStatistics, SeparatesOfferedThroughputAcknowledgementAndFailureRates)
@@ -83,9 +99,9 @@ TEST(PerformanceStatistics, SeparatesOfferedThroughputAcknowledgementAndFailureR
     ASSERT_TRUE(statistics.offered_requests_per_second.has_value());
     EXPECT_NEAR(*statistics.offered_requests_per_second, 1.0, 1e-9);
     ASSERT_TRUE(statistics.throughput_requests_per_second.has_value());
-    EXPECT_NEAR(*statistics.throughput_requests_per_second, 2.0, 1e-9);
+    EXPECT_NEAR(*statistics.throughput_requests_per_second, 1.0 / 3.1, 1e-9);
     ASSERT_TRUE(statistics.http_acknowledgements_per_second.has_value());
-    EXPECT_NEAR(*statistics.http_acknowledgements_per_second, 2.0, 1e-9);
+    EXPECT_NEAR(*statistics.http_acknowledgements_per_second, 1.0 / 3.1, 1e-9);
 }
 
 TEST(PerformanceStatistics, TerminalFailuresDoNotContributeSuccessfulLatency)
@@ -106,6 +122,41 @@ TEST(PerformanceStatistics, TerminalFailuresDoNotContributeSuccessfulLatency)
     EXPECT_EQ(statistics.completed_requests, 1U);
     EXPECT_EQ(statistics.failures.terminal_failures, 1U);
     EXPECT_EQ(statistics.successful_http_acknowledgements, 2U);
+}
+
+TEST(PerformanceStatistics, LateFailureExtendsSuccessfulGoodputWindow)
+{
+    const auto origin = std::chrono::steady_clock::time_point{};
+    const std::vector<RequestTimestamps> records{
+        record(0, origin, origin, origin + 10ms, origin + 100ms,
+               RequestResult{true, 200, {}, true, false, true}),
+        record(1, origin, origin + 1s, origin + 1010ms, origin + 5s,
+               RequestResult{false, 502, "terminal inference failure", true, true, true}),
+    };
+
+    const PerformanceStatistics statistics = calculate_performance_statistics(records);
+
+    EXPECT_EQ(statistics.completed_requests, 1U);
+    EXPECT_EQ(statistics.failures.terminal_failures, 1U);
+    ASSERT_TRUE(statistics.throughput_requests_per_second.has_value());
+    EXPECT_NEAR(*statistics.throughput_requests_per_second, 0.2, 1e-9);
+}
+
+TEST(PerformanceStatistics, AllFailedRequestsHaveZeroSuccessfulGoodput)
+{
+    const auto origin = std::chrono::steady_clock::time_point{};
+    const std::vector<RequestTimestamps> records{
+        record(0, origin, origin, origin + 10ms, origin + 100ms,
+               RequestResult{false, 503, "request rejected"}),
+        record(1, origin, origin + 1s, origin + 1010ms, origin + 2s,
+               RequestResult{false, 502, "terminal inference failure", true, true, true}),
+    };
+
+    const PerformanceStatistics statistics = calculate_performance_statistics(records);
+
+    EXPECT_EQ(statistics.completed_requests, 0U);
+    ASSERT_TRUE(statistics.throughput_requests_per_second.has_value());
+    EXPECT_DOUBLE_EQ(*statistics.throughput_requests_per_second, 0.0);
 }
 
 TEST(PerformanceStatistics, EmptySamplesProduceNoRatesOrPercentiles)

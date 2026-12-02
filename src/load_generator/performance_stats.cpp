@@ -50,8 +50,8 @@ PerformanceStatistics calculate_performance_statistics(
     Clock::time_point latest_scheduled = warmup_count == 0
                                              ? records.front().scheduled_arrival
                                              : Clock::time_point{};
-    Clock::time_point latest_completion = records.front().generator_start;
-    bool has_completion = false;
+    Clock::time_point latest_outcome = records.front().generator_start;
+    bool has_measured_outcome = false;
     bool has_http_attempt = false;
     std::vector<double> latency_samples_ms;
     latency_samples_ms.reserve(statistics.scheduled_requests);
@@ -71,6 +71,10 @@ PerformanceStatistics calculate_performance_statistics(
         }
         earliest_scheduled = std::min(earliest_scheduled, record.scheduled_arrival);
         latest_scheduled = std::max(latest_scheduled, record.scheduled_arrival);
+        latest_outcome = has_measured_outcome
+                             ? std::max(latest_outcome, record.completion)
+                             : record.completion;
+        has_measured_outcome = true;
 
         if (!record.result.dispatched) {
             ++statistics.failures.undispatched;
@@ -79,8 +83,6 @@ PerformanceStatistics calculate_performance_statistics(
 
         if (record.result.success && record.completion >= record.actual_send) {
             ++statistics.completed_requests;
-            latest_completion = has_completion ? std::max(latest_completion, record.completion) : record.completion;
-            has_completion = true;
             if (record.completion >= record.scheduled_arrival) {
                 latency_samples_ms.push_back(
                     std::chrono::duration<double, std::milli>(record.completion - record.scheduled_arrival).count());
@@ -125,10 +127,11 @@ PerformanceStatistics calculate_performance_statistics(
         }
     }
 
-    if (has_completion) {
+    if (has_measured_outcome && statistics.scheduled_requests >= 2 &&
+        latest_scheduled > earliest_scheduled) {
         const auto elapsed = warmup_count == 0
-                                 ? latest_completion - measurement_start
-                                 : latest_completion - earliest_scheduled;
+                                 ? latest_outcome - measurement_start
+                                 : latest_outcome - earliest_scheduled;
         if (elapsed > Clock::duration::zero()) {
             const double seconds = std::chrono::duration<double>(elapsed).count();
             statistics.throughput_requests_per_second =
