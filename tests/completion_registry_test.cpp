@@ -113,7 +113,7 @@ TEST(CompletionRegistry, RecordsTerminalFailureStatusAndMinimalError)
     EXPECT_EQ(record->error, "backend error");
 }
 
-TEST(CompletionRegistry, RequestAdmissionRecordsPendingAndQueueFullTerminalState)
+TEST(CompletionRegistry, RequestAdmissionDoesNotRetainRejectedRequests)
 {
     CompletionRegistry registry(4, std::chrono::minutes(1));
     RequestAdmission admission(1, nullptr, &registry);
@@ -126,14 +126,14 @@ TEST(CompletionRegistry, RequestAdmissionRecordsPendingAndQueueFullTerminalState
 
     inferserve::Request overflow(RequestId(21), inferserve::Data{1.0F});
     EXPECT_EQ(admission.admit(std::move(overflow)), Status::QueueFull);
-    const auto terminal = registry.get(RequestId(21));
-    ASSERT_TRUE(terminal.has_value());
-    EXPECT_EQ(terminal->state, CompletionState::Terminal);
-    ASSERT_TRUE(terminal->status.has_value());
-    EXPECT_EQ(*terminal->status, Status::QueueFull);
+    EXPECT_FALSE(registry.get(RequestId(21)).has_value());
+
+    inferserve::Request invalid(RequestId(22), inferserve::Data{});
+    EXPECT_EQ(admission.admit(std::move(invalid)), Status::InvalidInput);
+    EXPECT_FALSE(registry.get(RequestId(22)).has_value());
 }
 
-TEST(CompletionRegistry, RequestAdmissionRecordsShutdownTerminalState)
+TEST(CompletionRegistry, RequestAdmissionDoesNotRetainShutdownRejection)
 {
     CompletionRegistry registry(4, std::chrono::minutes(1));
     RequestAdmission admission(1, nullptr, &registry);
@@ -141,10 +141,7 @@ TEST(CompletionRegistry, RequestAdmissionRecordsShutdownTerminalState)
 
     Request request(RequestId(30), Data{1.0F});
     EXPECT_EQ(admission.admit(std::move(request)), Status::ShuttingDown);
-    const auto terminal = registry.get(RequestId(30));
-    ASSERT_TRUE(terminal.has_value());
-    ASSERT_TRUE(terminal->status.has_value());
-    EXPECT_EQ(*terminal->status, Status::ShuttingDown);
+    EXPECT_FALSE(registry.get(RequestId(30)).has_value());
 }
 
 }  // namespace

@@ -1,10 +1,10 @@
-# Phase 10.3: Increasing Offered Load to Saturation
+# Phase 10.3: Offered-Load Sweep Without a Clear Saturation Point
 
 ## Objective
 
 Measure how ONNX Runtime CPU behaves as fixed-rate offered load increases,
-identifying where latency and dispatch lag rise and achieved throughput stops
-tracking the offered rate.
+characterizing latency and dispatch-lag changes and assessing whether achieved
+throughput stops tracking the offered rate.
 
 ## Workload and configuration
 

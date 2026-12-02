@@ -2,12 +2,14 @@
 
 Downloaded dependencies are stored in `third_party/`, which Git ignores.
 
-The project requires CMake 3.25 or newer and a C++20 compiler (GNU, Clang, or
-MSVC). With the default `INFERSERVE_BUILD_SERVER=ON`, ONNX Runtime CPU is
-required to build the server, ONNX benchmark, and server tests. Set
-`-DINFERSERVE_BUILD_SERVER=OFF` to configure only the standalone load generator
-and its tests without ONNX Runtime; set `-DBUILD_TESTING=OFF` to omit tests and
-GoogleTest.
+The project requires CMake 3.25 or newer and a C++20 compiler. The full server
+target currently supports GCC or Clang on Linux; although the CMake warning
+configuration recognizes MSVC, the HTTP server uses POSIX sockets and MSVC is
+not a supported target. With the default `INFERSERVE_BUILD_SERVER=ON`, ONNX
+Runtime CPU is required to build the server, ONNX benchmark, and server tests.
+Set `-DINFERSERVE_BUILD_SERVER=OFF` to configure only the standalone load
+generator and its tests without ONNX Runtime; set `-DBUILD_TESTING=OFF` to omit
+tests and GoogleTest.
 
 | Dependency | Pin and source | Acquisition |
 | --- | --- | --- |

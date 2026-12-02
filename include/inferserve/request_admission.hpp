@@ -25,9 +25,6 @@ public:
         const Status validation_status = validate_request(request);
         if (validation_status != Status::Success) {
             record_rejection();
-            if (completion_registry_ != nullptr) {
-                completion_registry_->record_terminal(request.id, validation_status, "invalid input");
-            }
             request.complete(Response(request.id, validation_status));
             return validation_status;
         }
@@ -44,10 +41,7 @@ public:
                 : Status::ShuttingDown;
             record_rejection();
             if (completion_registry_ != nullptr) {
-                completion_registry_->record_terminal(
-                    request.id,
-                    rejection_status,
-                    rejection_status == Status::QueueFull ? "queue full" : "server shutting down");
+                completion_registry_->remove_pending(request.id);
             }
             request.complete(Response(request.id, rejection_status));
             return rejection_status;

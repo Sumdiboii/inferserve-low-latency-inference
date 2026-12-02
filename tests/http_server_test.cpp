@@ -145,6 +145,41 @@ TEST(HttpServer, RegistersHealthAndInferenceEndpoints)
     EXPECT_FALSE(rejection_was_queued);
 }
 
+TEST(HttpServer, RejectedRequestsDoNotEvictPollableCompletionResults)
+{
+    inferserve::CompletionRegistry registry(1, std::chrono::minutes(1));
+    inferserve::RequestAdmission admission(1, nullptr, &registry);
+    inferserve::HttpServer server(admission, 0, &registry);
+    std::thread server_thread([&server] { server.run(); });
+
+    const std::string body = "{\"input\":[1.5,-2,3]}";
+    const std::string first_response = post_infer(server.port(), body);
+
+    inferserve::Request completed(inferserve::RequestId(0), {});
+    const bool dequeued = admission.try_pop(completed);
+    if (dequeued) {
+        registry.record_terminal(completed.id, inferserve::Status::Success);
+    }
+
+    const std::string second_response = post_infer(server.port(), body);
+    const std::string rejected_response = post_infer(server.port(), body);
+
+    const auto retained_completion = registry.get(inferserve::RequestId(1));
+    const auto rejected_completion = registry.get(inferserve::RequestId(3));
+
+    server.stop();
+    server_thread.join();
+
+    EXPECT_NE(first_response.find("HTTP/1.1 202 Accepted"), std::string::npos);
+    EXPECT_TRUE(dequeued);
+    EXPECT_NE(second_response.find("HTTP/1.1 202 Accepted"), std::string::npos);
+    EXPECT_NE(rejected_response.find("HTTP/1.1 503 Service Unavailable"), std::string::npos);
+    ASSERT_TRUE(retained_completion.has_value());
+    ASSERT_TRUE(retained_completion->status.has_value());
+    EXPECT_EQ(*retained_completion->status, inferserve::Status::Success);
+    EXPECT_FALSE(rejected_completion.has_value());
+}
+
 TEST(HttpServer, ReportsCompletionRegistryStates)
 {
     inferserve::CompletionRegistry registry(4, std::chrono::minutes(1));

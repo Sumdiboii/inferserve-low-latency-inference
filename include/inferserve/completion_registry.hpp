@@ -45,6 +45,7 @@ public:
     void record_pending(RequestId request_id);
     void record_terminal(RequestId request_id, Status status, std::string error = {},
                          CompletionDiagnostics diagnostics = {});
+    void remove_pending(RequestId request_id);
     [[nodiscard]] std::optional<CompletionRecord> get(RequestId request_id);
     void evict_expired();
 

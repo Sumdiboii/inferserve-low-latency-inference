@@ -60,6 +60,12 @@ void CompletionRegistry::record_terminal(RequestId request_id, Status status, st
     }
 }
 
+void CompletionRegistry::remove_pending(RequestId request_id)
+{
+    const std::lock_guard lock(mutex_);
+    pending_.erase(request_id.value());
+}
+
 std::optional<CompletionRecord> CompletionRegistry::get(RequestId request_id)
 {
     const std::lock_guard lock(mutex_);

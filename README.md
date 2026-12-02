@@ -353,9 +353,9 @@ confusing admission with completed inference.
 ### Workload modes
 
 - **Open-loop:** fixed-rate arrivals are scheduled independently of earlier
-  completions. Four load-generator workers start request callbacks; when all
-  workers are busy, callback dispatch can lag the schedule before HTTP transport
-  begins.
+  completions. By default, four load-generator workers start request callbacks;
+  `--concurrency` changes this count. When all workers are busy, callback
+  dispatch can lag the schedule before HTTP transport begins.
 - **Closed-loop:** one request is outstanding at a time. The next request is
   scheduled only after the previous request's completion result is observed.
   Its effective offered rate therefore falls when latency rises.
