@@ -18,11 +18,11 @@
           "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-1/requests.csv",
           "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-1/requests.csv.metadata.json",
           "latency_percentiles": {
-            "p50": 11.393999999999323,
-            "p95": 12.538999999999987,
-            "p99": 13.864999999999782
+            "p50": 11.064000000000306,
+            "p95": 12.476000000000568,
+            "p99": 14.539999999999964
           },
-          "throughput_requests_per_second": 87.49727008517334,
+          "throughput_requests_per_second": 89.58538539856762,
           "detail": "",
           "exit_code": 0
         },
@@ -33,11 +33,11 @@
           "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-2/requests.csv",
           "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-2/requests.csv.metadata.json",
           "latency_percentiles": {
-            "p50": 11.615999999999985,
-            "p95": 12.484999999998763,
-            "p99": 14.253999999998996
+            "p50": 11.184000000000196,
+            "p95": 12.972999999999956,
+            "p99": 14.954999999999927
           },
-          "throughput_requests_per_second": 86.55094401547393,
+          "throughput_requests_per_second": 88.50552230206404,
           "detail": "",
           "exit_code": 0
         },
@@ -48,11 +48,11 @@
           "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-3/requests.csv",
           "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/closed-loop-delay-1ms/run-3/requests.csv.metadata.json",
           "latency_percentiles": {
-            "p50": 11.913000000000466,
-            "p95": 12.577999999999975,
-            "p99": 14.925000000000182
+            "p50": 11.512000000000171,
+            "p95": 13.5600000000004,
+            "p99": 15.020000000000437
           },
-          "throughput_requests_per_second": 84.26409344348673,
+          "throughput_requests_per_second": 86.28130674074436,
           "detail": "",
           "exit_code": 0
         }
@@ -60,28 +60,28 @@
       "aggregate": {
         "latency_ms": {
           "p50": {
-            "median": 11.615999999999985,
-            "minimum": 11.393999999999323,
-            "maximum": 11.913000000000466,
+            "median": 11.184000000000196,
+            "minimum": 11.064000000000306,
+            "maximum": 11.512000000000171,
             "sample_count": 3
           },
           "p95": {
-            "median": 12.538999999999987,
-            "minimum": 12.484999999998763,
-            "maximum": 12.577999999999975,
+            "median": 12.972999999999956,
+            "minimum": 12.476000000000568,
+            "maximum": 13.5600000000004,
             "sample_count": 3
           },
           "p99": {
-            "median": 14.253999999998996,
-            "minimum": 13.864999999999782,
-            "maximum": 14.925000000000182,
+            "median": 14.954999999999927,
+            "minimum": 14.539999999999964,
+            "maximum": 15.020000000000437,
             "sample_count": 3
           }
         },
         "throughput_requests_per_second": {
-          "median": 86.55094401547393,
-          "minimum": 84.26409344348673,
-          "maximum": 87.49727008517334,
+          "median": 88.50552230206404,
+          "minimum": 86.28130674074436,
+          "maximum": 89.58538539856762,
           "sample_count": 3
         }
       }

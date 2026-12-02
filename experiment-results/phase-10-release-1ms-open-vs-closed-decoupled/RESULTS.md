@@ -16,14 +16,14 @@ The Release binaries were built in `build/release-validation` with GCC 15.2.0
 and C++20 on Linux. The host reported a 12th Gen Intel Core i5-1235U and 12
 logical CPUs. The checked-in workload is
 [`phase-10-release-1ms-open-vs-closed-decoupled.json`](../../experiments/phase-10-release-1ms-open-vs-closed-decoupled.json).
-Run `scripts/run_experiment.py` once per condition with `--run-name`, starting
-and stopping the corresponding server between conditions. The sidecars record
-the declared server configuration, model and executable SHA-256 values, source
-revision and dirty state, source-state fingerprint, experiment and effective
-run configuration fingerprints, and load-generator executable hash. The
-repository revision was `7142f6bda108484fdeb63caea649a914d0073931`; the tree
-was dirty. The source-state SHA-256 was
-`bb7739b5e97ba7de63fbc3fa6dcd46abfda4fda737aa4c7828a432340572a2f5`.
+This rerun was performed from a separate clean checkout at source revision
+`18f1b4583dc5bd353c498fd1f2859f22151dcd44`. The source tree was clean for all
+six runs; the recorded source-state SHA-256 is
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
+(the SHA-256 of an empty diff). The sidecars record the declared server
+configuration, model and executable SHA-256 values, source revision and dirty
+state, experiment and effective run configuration fingerprints, and
+load-generator executable hash.
 The model SHA-256 was
 `80223003d94fd150e521a10383ed582a2e290e4991e315dbde100a702ee60b47`;
 the server executable SHA-256 was
@@ -32,20 +32,28 @@ The runner records the server settings as declared provenance; it does not
 independently verify which process is listening.
 
 To reproduce the sequential lifecycle, start the configured server on the
-listed port, then run that workload:
+listed port, then run that workload. Keep runner output outside the checkout so
+the second condition also records a clean source tree:
 
 ```sh
+RESULTS_DIR=/tmp/inferserve-phase-10-release-rerun
 build/release-validation/inferserve 18400 --backend onnx \
   --model tests/data/identity_dynamic_batch_2.onnx \
   --max-batch-size 8 --max-batch-delay-ms 1
 python3 scripts/run_experiment.py \
   experiments/phase-10-release-1ms-open-vs-closed-decoupled.json \
-  --run-name open-loop-500-rps-delay-1ms-concurrency-16
+  --run-name open-loop-500-rps-delay-1ms-concurrency-16 \
+  --output-dir "$RESULTS_DIR"
 # Stop the first server, then start port 18401 with the same model and options.
 python3 scripts/run_experiment.py \
   experiments/phase-10-release-1ms-open-vs-closed-decoupled.json \
-  --run-name closed-loop-delay-1ms
+  --run-name closed-loop-delay-1ms \
+  --output-dir "$RESULTS_DIR"
 ```
+
+The saved artifacts in this report were generated that way from a clean
+detached checkout of the recorded revision; the Release build directory was
+reused and matched the recorded server and load-generator binary hashes.
 
 ## Results
 
@@ -56,26 +64,26 @@ completed-request estimate, not a server-side counter.
 
 | Workload | p50 latency (ms) | p95 latency (ms) | p99 latency (ms) | Throughput (req/s) | Median dispatch lag (ms), run range |
 |---|---:|---:|---:|---:|---:|
-| Open-loop, 500 RPS, concurrency 16 | 10.997 (10.983–11.039) | 12.533 (12.350–12.626) | 15.002 (14.625–15.127) | 497.727 (497.639–497.932) | 0.114 (0.110–0.118) |
-| Closed-loop | 11.616 (11.394–11.913) | 12.539 (12.485–12.578) | 14.254 (13.865–14.925) | 86.551 (84.264–87.497) | 0 |
+| Open-loop, 500 RPS, concurrency 16 | 10.843 (10.754–10.926) | 13.623 (13.427–13.976) | 15.626 (15.381–16.115) | 497.817 (497.569–497.873) | 0.092 (0.080–0.116) |
+| Closed-loop | 11.184 (11.064–11.512) | 12.973 (12.476–13.560) | 14.955 (14.540–15.020) | 88.506 (86.281–89.585) | 0 |
 
 All six runs completed with 1,000 successful measured requests and no measured
 failures. Across the 3,000 measured open-loop requests, actual batch sizes
-were: 1: 2,845; 2: 114; 3: 33; 4: 8. All 3,000 measured closed-loop requests formed
+were: 1: 2,646; 2: 238; 3: 99; 4: 12; 5: 5. All 3,000 measured closed-loop requests formed
 singleton batches.
 
 Pooled mean server-stage intervals were:
 
 | Workload | Admission queue (ms) | Batch formation (ms) | Dispatch queue (ms) | Backend execution (ms) |
 |---|---:|---:|---:|---:|
-| Open-loop | 0.042 | 1.089 | 0.050 | 0.042 |
-| Closed-loop | 0.086 | 1.117 | 0.085 | 0.073 |
+| Open-loop | 0.052 | 1.075 | 0.055 | 0.043 |
+| Closed-loop | 0.076 | 1.140 | 0.086 | 0.062 |
 
 ## Interpretation and limitations
 
 Compared with the earlier Release run using four blocking HTTP callbacks,
 decoupled submission at concurrency 16 reduced median dispatch lag from
-415–531 ms to 0.110–0.118 ms and allowed this run to track the 500 requests/sec
+415–531 ms to 0.080–0.116 ms and allowed this run to track the 500 requests/sec
 target. This supports the finding that the earlier approximately 346
 requests/sec result was limited by that load-generator configuration; it was
 not evidence of server saturation.

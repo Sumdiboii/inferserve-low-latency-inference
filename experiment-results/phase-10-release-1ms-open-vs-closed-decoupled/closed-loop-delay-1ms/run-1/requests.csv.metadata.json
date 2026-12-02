@@ -1,11 +1,11 @@
 {
-  "run_timestamp_utc": "2026-12-02T03:57:59Z",
+  "run_timestamp_utc": "2026-12-02T04:17:55Z",
   "traffic_pattern": "closed-loop",
   "mode": "closed_loop",
   "transport": "http",
   "request_count": 1100,
   "warmup_count": 100,
-  "duration_seconds": 12.562087,
+  "duration_seconds": 12.292746,
   "configured_rate_per_second": null,
   "scheduled_duration_seconds": null,
   "poisson_seed": null,
@@ -32,14 +32,14 @@
   ],
   "kernel_version": "7.0.0-38-generic",
   "system_load_start": {
-    "1_minute": 1.627441,
-    "5_minutes": 2.302734,
-    "15_minutes": 2.14209
+    "1_minute": 2.563965,
+    "5_minutes": 2.189453,
+    "15_minutes": 1.967773
   },
   "system_load_end": {
-    "1_minute": 1.407715,
-    "5_minutes": 2.22168,
-    "15_minutes": 2.117676
+    "1_minute": 2.820312,
+    "5_minutes": 2.262695,
+    "15_minutes": 1.996094
   },
   "cgroup_cpu_quota_us": null,
   "cgroup_cpu_period_us": null,
@@ -62,13 +62,10 @@
   "server_configuration_status": "declared in experiment configuration; listening server process not verified",
   "load_generator_executable_sha256": "236da6ac65f670daff1379478df04873f75ca38523f2aa8946f996ab2b8df29c",
   "provenance_schema_version": 1,
-  "source_revision": "7142f6bda108484fdeb63caea649a914d0073931",
-  "source_tree_dirty": true,
-  "source_state_sha256": "bb7739b5e97ba7de63fbc3fa6dcd46abfda4fda737aa4c7828a432340572a2f5",
-  "source_untracked_files": [
-    "experiments/phase-10-release-1ms-open-vs-closed-decoupled.json",
-    "experiments/phase-10-release-1ms-open-vs-closed.json"
-  ],
+  "source_revision": "18f1b4583dc5bd353c498fd1f2859f22151dcd44",
+  "source_tree_dirty": false,
+  "source_state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_untracked_files": [],
   "experiment_config_sha256": "7f4fd1f68e2c6369760102eda5aaebbf43e7e36e6099ddc6f5547a5836867960",
   "run_configuration_sha256": "6de9b9f25f24139ce1e769fe6b80c63fd2758f851cbc1e4dfd651f7d85ef2d07"
 }
