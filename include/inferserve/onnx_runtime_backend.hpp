@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -57,9 +58,18 @@ public:
             std::vector<int64_t> output_shape = output_info.GetShape();
             validate_shape(input_shape, "input");
             validate_shape(output_shape, "output");
-            const std::size_t max_batch_size = input_shape.front() == -1
-                ? static_cast<std::size_t>(std::numeric_limits<int64_t>::max())
-                : static_cast<std::size_t>(input_shape.front());
+            if (input_shape.front() > 1 || output_shape.front() > 1) {
+                throw std::runtime_error(
+                    "fixed leading batch dimensions greater than one are not supported");
+            }
+            const auto supported_batch_size = [](int64_t dimension) {
+                return dimension == -1
+                    ? static_cast<std::size_t>(std::numeric_limits<int64_t>::max())
+                    : static_cast<std::size_t>(dimension);
+            };
+            const std::size_t max_batch_size =
+                std::min(supported_batch_size(input_shape.front()),
+                         supported_batch_size(output_shape.front()));
 
             input_name_ = input_name.get();
             output_name_ = output_name.get();

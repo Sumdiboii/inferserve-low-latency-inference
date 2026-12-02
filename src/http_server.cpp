@@ -415,7 +415,7 @@ HttpServer::HttpServer(RequestAdmission& admission, std::uint16_t port,
 
     sockaddr_in address{};
     address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     address.sin_port = htons(port);
     if (::bind(socket_, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) < 0 ||
         ::listen(socket_, SOMAXCONN) < 0) {

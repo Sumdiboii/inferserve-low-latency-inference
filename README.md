@@ -178,12 +178,15 @@ Runtime.
 
 Supported server backends are `synthetic` and `onnx`. The ONNX backend expects
 one float32 input and one float32 output; non-batch dimensions must be fixed
-and positive, while the leading batch dimension may be fixed or dynamic. The
-included dynamic fixture is [`identity_dynamic_batch_2.onnx`](tests/data/identity_dynamic_batch_2.onnx).
+and positive. The leading batch dimension may be dynamic or fixed at one.
+Fixed leading batch dimensions greater than one are rejected because a partial
+batch may be flushed before it fills. The included dynamic fixture is
+[`identity_dynamic_batch_2.onnx`](tests/data/identity_dynamic_batch_2.onnx).
 
-The HTTP transport is local, synchronous request/response communication from
-the load generator's perspective. It is not a distributed service, GPU
-runtime, model repository, autoscaler, or production deployment platform.
+The HTTP server binds to loopback by default. Its transport is local,
+synchronous request/response communication from the load generator's
+perspective. It is not a distributed service, GPU runtime, model repository,
+autoscaler, or production deployment platform.
 
 ## Quick start
 

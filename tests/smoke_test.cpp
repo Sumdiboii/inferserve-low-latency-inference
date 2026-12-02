@@ -15,8 +15,10 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <future>
+#include <iterator>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -395,6 +397,55 @@ TEST(OnnxRuntimeBackend, FixedBatchOneModelRejectsLargerBatches)
     EXPECT_EQ(backend.max_batch_size(), 1U);
     EXPECT_THROW(static_cast<void>(backend.infer(Batch{Data{1.0F, 2.0F}, Data{3.0F, 4.0F}})),
         std::invalid_argument);
+}
+
+TEST(OnnxRuntimeBackend, RejectsFixedBatchDimensionsGreaterThanOne)
+{
+    std::ifstream model_file(INFERSERVE_TEST_MODEL_PATH, std::ios::binary);
+    ASSERT_TRUE(model_file);
+    std::string model_bytes{
+        std::istreambuf_iterator<char>(model_file),
+        std::istreambuf_iterator<char>()};
+
+    const std::string fixed_batch_one_dimension("\x12\x08\x0a\x02\x08\x01", 6);
+    const std::string fixed_batch_two_dimension("\x12\x08\x0a\x02\x08\x02", 6);
+    std::size_t replacements = 0;
+    for (std::size_t position = model_bytes.find(fixed_batch_one_dimension);
+         position != std::string::npos;
+         position = model_bytes.find(fixed_batch_one_dimension, position)) {
+        model_bytes.replace(position, fixed_batch_one_dimension.size(), fixed_batch_two_dimension);
+        position += fixed_batch_two_dimension.size();
+        ++replacements;
+    }
+    ASSERT_EQ(replacements, 2U);
+
+    const auto model_path = std::filesystem::temp_directory_path() /
+        ("inferserve-fixed-batch-two-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".onnx");
+    struct TemporaryModel {
+        std::filesystem::path path;
+        ~TemporaryModel()
+        {
+            std::error_code error;
+            std::filesystem::remove(path, error);
+        }
+    } temporary_model{model_path};
+    {
+        std::ofstream output(model_path, std::ios::binary);
+        ASSERT_TRUE(output);
+        output.write(model_bytes.data(), static_cast<std::streamsize>(model_bytes.size()));
+        ASSERT_TRUE(output);
+    }
+
+    OnnxRuntimeBackend backend(model_path.string());
+    try {
+        backend.load();
+        FAIL() << "expected a fixed batch dimension greater than one to be rejected";
+    } catch (const std::runtime_error& error) {
+        EXPECT_NE(std::string(error.what()).find(
+                      "fixed leading batch dimensions greater than one are not supported"),
+                  std::string::npos);
+    }
 }
 
 TEST(SyntheticBackend, ProducesOrderedDeterministicResults)
