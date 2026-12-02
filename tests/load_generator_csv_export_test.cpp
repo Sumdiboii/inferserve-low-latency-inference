@@ -26,9 +26,9 @@ TEST(CsvExport, WritesStableHeaderValuesAndRequestOrder)
     write_records_csv(output, records);
 
     EXPECT_EQ(output.str(),
-              "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns\n"
-              "9,10.000,12.000,15.000,2.000,,true,,false,true,false,,,,,\n"
-              "2,20.000,25.000,30.000,5.000,,true,,false,true,false,,,,,\n");
+              "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,completion_result_missing,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns\n"
+              "9,10.000,12.000,15.000,2.000,,true,,false,true,false,false,,,,,\n"
+              "2,20.000,25.000,30.000,5.000,,true,,false,true,false,false,,,,,\n");
 }
 
 TEST(CsvExport, ExportsServerBatchAndStageMeasurements)
@@ -45,7 +45,7 @@ TEST(CsvExport, ExportsServerBatchAndStageMeasurements)
 
     write_records_csv(output, {record});
 
-    EXPECT_NE(output.str().find("0,0.000,0.000,0.000,0.000,,true,,false,true,false,4,1200,3400,5600,7800"),
+    EXPECT_NE(output.str().find("0,0.000,0.000,0.000,0.000,,true,,false,true,false,false,4,1200,3400,5600,7800"),
               std::string::npos);
 }
 
@@ -60,7 +60,32 @@ TEST(CsvExport, IncludesHttpStatusAndEscapesFailureMessage)
 
     write_records_csv(output, records);
 
-    EXPECT_NE(output.str().find("0,0.000,0.000,0.000,0.000,503,false,\"HTTP 503: {\"\"error\"\":\"\"busy, retry\"\"}\""),
+    EXPECT_NE(output.str().find("0,0.000,0.000,0.000,0.000,503,false,\"HTTP 503: {\"\"error\"\":\"\"busy, retry\"\"}\",false,true,false,false,,,,,"),
+              std::string::npos);
+}
+
+TEST(CsvExport, MarksMissingCompletionRecord)
+{
+    using Clock = std::chrono::steady_clock;
+    const auto origin = Clock::time_point{};
+    RequestTimestamps record{
+        0,
+        origin,
+        origin,
+        origin,
+        origin,
+        {false, 404, "completion result unavailable"},
+    };
+    record.result.completion_result_missing = true;
+    std::ostringstream output;
+
+    write_records_csv(output, {record});
+
+    EXPECT_NE(output.str().find(
+                  "http_status,success,error,warmup,dispatched,terminal_failure,completion_result_missing"),
+              std::string::npos);
+    EXPECT_NE(output.str().find(
+                  "0,0.000,0.000,0.000,0.000,404,false,completion result unavailable,false,true,false,true,,,,,"),
               std::string::npos);
 }
 
@@ -78,8 +103,8 @@ TEST(CsvExport, MarksWarmupPrefixAndPreservesEveryRow)
     write_records_csv(output, records, 1);
 
     EXPECT_NE(output.str().find("0,0.000"), std::string::npos);
-    EXPECT_NE(output.str().find(",true,true,false,,,,,\n"), std::string::npos);
-    EXPECT_NE(output.str().find(",false,true,false,,,,,\n"), std::string::npos);
+    EXPECT_NE(output.str().find(",true,true,false,false,,,,,\n"), std::string::npos);
+    EXPECT_NE(output.str().find(",false,true,false,false,,,,,\n"), std::string::npos);
     EXPECT_NE(output.str().find("2,20.000"), std::string::npos);
 }
 

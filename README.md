@@ -144,7 +144,11 @@ flowchart LR
    scatters outputs back to request order.
 6. The completion registry stores the terminal result. The load generator
    polls `/results/{request_id}` until completion or failure and records the
-   client-observed completion timestamp.
+   client-observed completion timestamp. Terminal records are retained up to
+   4,096 entries or five minutes, whichever limit is reached first. A poll
+   after eviction returns HTTP 404; the load generator records this explicitly
+   as `completion_result_missing`, not as an inference failure or admission
+   rejection. A missing result can also indicate a server restart.
 
 The implementation details and design boundaries are documented in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -162,7 +166,7 @@ The implementation details and design boundaries are documented in
 | Synthetic backend | Controlled non-model work | Useful for queueing experiments; it must not be presented as model inference | [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp) |
 | ONNX Runtime backend | Real CPU model execution | Pinned ONNX Runtime 1.20.1, one shared session, dynamic batch packing/scattering | [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) |
 | HTTP adapter | Translate HTTP to core operations | `/infer` acknowledges admission; `/results/{id}` returns completion state | [`http_server.cpp`](src/http_server.cpp) |
-| Load generator | Produce traffic and measurements | Four open-loop HTTP workers; closed-loop mode has one outstanding request | [`open_loop_executor.cpp`](src/load_generator/open_loop_executor.cpp), [`closed_loop_executor.cpp`](src/load_generator/closed_loop_executor.cpp) |
+| Load generator | Produce traffic and measurements | Configurable open-loop HTTP submission and polling pools; closed-loop mode has one outstanding request | [`open_loop_executor.cpp`](src/load_generator/open_loop_executor.cpp), [`closed_loop_executor.cpp`](src/load_generator/closed_loop_executor.cpp) |
 
 ## System requirements and supported behavior
 
@@ -329,7 +333,7 @@ shutdown. The key modules are:
 
 | Area | Implementation | Notes |
 | --- | --- | --- |
-| Lifecycle and completion | [`core_types.hpp`](include/inferserve/core_types.hpp), [`completion_registry.hpp`](include/inferserve/completion_registry.hpp) | Carries request state and terminal results to polling clients. |
+| Lifecycle and completion | [`core_types.hpp`](include/inferserve/core_types.hpp), [`completion_registry.hpp`](include/inferserve/completion_registry.hpp) | Carries request state and terminal results to polling clients; terminal history is bounded by count and age. |
 | Admission and queueing | [`request_admission.hpp`](include/inferserve/request_admission.hpp), [`bounded_queue.hpp`](include/inferserve/bounded_queue.hpp) | Bounded waiting capacity and explicit rejection. |
 | Batching | [`batcher.hpp`](include/inferserve/batcher.hpp) | Compatible requests are grouped up to the configured size/deadline. |
 | Dispatch and execution | [`batch_dispatch_queue.hpp`](include/inferserve/batch_dispatch_queue.hpp), [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp) | Separates forming a batch from running it. |
@@ -705,10 +709,11 @@ the load-generator executors, transport, CSV export, dispatch lag, traffic
 patterns, and performance statistics. CTest also registers the Python parser
 and experiment-runner tests.
 
-Latest local verification (2026-11-28): the Debug build was cleaned and rebuilt
-from scratch, then all 119 discovered CTest tests passed. The standalone ONNX
-Runtime batch benchmark also completed for batch sizes 1 and 3 with output
-checksum `3850.000000`; its one-run latency sample is recorded in
+Latest local verification (2026-12-02): the Release build completed and all
+129 discovered CTest tests passed. The Python plot-parser tests passed 10/10
+and experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
+benchmark previously completed for batch sizes 1 and 3 with output checksum
+`3850.000000`; its one-run latency sample is recorded in
 [`benchmarks/README.md`](benchmarks/README.md). That microbenchmark is a smoke
 measurement and should not be treated as a portable performance baseline.
 
@@ -787,6 +792,11 @@ claims about production performance or superiority over other serving systems.
 - New request CSVs include per-request batch size and server queue, batch,
   dispatch, and execution intervals. They still do not provide server CPU
   utilization or an independently sampled server-side throughput counter.
+- Terminal completion records are retained for at most 4,096 results or five
+  minutes. A client polling after eviction receives HTTP 404 and records
+  `completion_result_missing`; clients must not interpret this as successful
+  inference or as a server-side inference failure. A server restart also
+  clears the in-memory completion registry.
 - HTTP connection setup/teardown and completion polling contribute to latency.
 - Dispatch lag measures client callback-dispatch delay. In current CSVs,
   `actual_send_ms` is callback start immediately before HTTP transport, not an
@@ -805,11 +815,10 @@ claims about production performance or superiority over other serving systems.
 
 | Status | Scope |
 | --- | --- |
-| Completed | Phases 0–9: foundation, request lifecycle, bounded queues, backend boundary, batching, dispatch, ONNX Runtime CPU, HTTP, load generation, and metrics hardening. |
-| Completed | Phase 10: batching comparison, batching-delay experiment, offered-load sweep, and open-loop/closed-loop mechanism comparison. |
-| Optional / skipped | Phase 11 profiling: skipped because the environment did not permit perf hardware-counter or sampling profiling. |
-| Completed | Phase 12 documentation and reproducibility work, including setup guidance, portability corrections, architecture/methodology documentation, and this final README. |
-| Future work | Export server-side throughput and resource utilization, add broader models and backends, study longer and controlled saturation workloads, and evaluate distributed deployment. |
+| Completed | Serving-systems prototype: request lifecycle, bounded admission/dispatch, dynamic batching, ONNX Runtime CPU, HTTP completion polling, and open-/closed-loop load generation. |
+| Completed | Measurement and evidence: per-request outcomes and server-stage timings, reproducible experiment configurations and metadata, plus a controlled batching comparison with its observed limitations. |
+| Optional / not required for project scope | Profiling and broader model/backend studies; the current identity-model experiments examine serving mechanics, not real-model performance or general capacity. |
+| Out of scope | Distributed serving, orchestration, autoscaling, and production deployment features. |
 
 ## AI disclosure
 

@@ -21,6 +21,7 @@ struct RequestResult {
     std::string error;
     bool dispatched = true;
     bool terminal_failure = false;
+    bool completion_result_missing = false;
     bool http_acknowledged = false;
     std::optional<std::size_t> server_batch_size;
     std::optional<std::uint64_t> server_queue_wait_ns;
@@ -35,9 +36,11 @@ struct RequestResult {
                   std::optional<std::uint64_t> queue_wait_ns = std::nullopt,
                   std::optional<std::uint64_t> batch_wait_ns = std::nullopt,
                   std::optional<std::uint64_t> dispatch_wait_ns = std::nullopt,
-                  std::optional<std::uint64_t> execution_ns = std::nullopt)
+                  std::optional<std::uint64_t> execution_ns = std::nullopt,
+                  bool was_completion_result_missing = false)
         : success(is_success), http_status(status), error(std::move(message)),
           dispatched(was_dispatched), terminal_failure(had_terminal_failure),
+          completion_result_missing(was_completion_result_missing),
           http_acknowledged(was_http_acknowledged), server_batch_size(batch_size),
           server_queue_wait_ns(queue_wait_ns), server_batch_wait_ns(batch_wait_ns),
           server_dispatch_wait_ns(dispatch_wait_ns), server_execution_ns(execution_ns)

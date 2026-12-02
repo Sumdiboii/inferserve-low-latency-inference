@@ -377,6 +377,14 @@ std::optional<RequestResult> poll_once(std::string_view host, std::uint16_t port
         result.server_execution_ns = parse_unsigned_field(body, "execution_ns");
         return result;
     }
+    if (status == 404 && body.find("\"state\":\"unknown\"") != std::string_view::npos) {
+        RequestResult result = failure(
+            "completion result unavailable for request " + std::to_string(request_id) +
+                "; it may have expired, been evicted, or been cleared by a server restart",
+            status);
+        result.completion_result_missing = true;
+        return result;
+    }
     return failure("unexpected HTTP polling response status " + std::to_string(status), status);
 }
 

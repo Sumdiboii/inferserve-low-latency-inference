@@ -20,6 +20,7 @@ struct RequestFailureCounts {
     std::size_t rejected = 0;
     std::size_t undispatched = 0;
     std::size_t terminal_failures = 0;
+    std::size_t missing_completion_results = 0;
 };
 
 struct PerformanceStatistics {

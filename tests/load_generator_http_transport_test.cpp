@@ -5,7 +5,9 @@
 #include "open_loop_executor.hpp"
 
 #include <inferserve/backend.hpp>
+#include <inferserve/completion_registry.hpp>
 #include <inferserve/http_server.hpp>
+#include <inferserve/request_admission.hpp>
 #include <inferserve/request_admission.hpp>
 #include <inferserve/server_runtime.hpp>
 
@@ -125,6 +127,39 @@ TEST(HttpTransport, RecordsTerminalInferenceFailure)
     EXPECT_EQ(result.http_status, 502) << result.error;
     EXPECT_TRUE(result.terminal_failure) << result.error;
     EXPECT_NE(result.error.find("terminal inference failure"), std::string::npos) << result.error;
+}
+
+TEST(HttpTransport, ReportsEvictedCompletionRecordAsExplicitFailure)
+{
+    inferserve::CompletionRegistry registry(1, std::chrono::minutes(1));
+    inferserve::RequestAdmission admission(2, nullptr, &registry);
+    inferserve::HttpServer server(admission, 0, &registry);
+    std::thread server_thread([&server] { server.run(); });
+
+    auto submission =
+        inferserve::load_generator::submit_infer_request("127.0.0.1", server.port());
+    if (!submission.await_completion) {
+        server.stop();
+        server_thread.join();
+        FAIL() << submission.result.error;
+        return;
+    }
+
+    registry.record_terminal(inferserve::RequestId(1), inferserve::Status::Success);
+    registry.record_terminal(inferserve::RequestId(2), inferserve::Status::Success);
+    const auto result = submission.await_completion();
+
+    inferserve::Request queued(inferserve::RequestId(0), {});
+    (void)admission.try_pop(queued);
+    server.stop();
+    server_thread.join();
+
+    EXPECT_FALSE(result.success);
+    EXPECT_EQ(result.http_status, 404);
+    EXPECT_FALSE(result.terminal_failure);
+    EXPECT_TRUE(result.completion_result_missing);
+    EXPECT_NE(result.error.find("completion result unavailable"), std::string::npos);
+    EXPECT_NE(result.error.find("been evicted"), std::string::npos);
 }
 
 TEST(HttpTransport, RecordsRejectedHttpResponseAsFailure)

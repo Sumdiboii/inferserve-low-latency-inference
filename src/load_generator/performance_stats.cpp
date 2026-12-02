@@ -94,7 +94,9 @@ PerformanceStatistics calculate_performance_statistics(
             ++statistics.successful_http_acknowledgements;
         }
         if (!record.result.success) {
-            if (record.result.terminal_failure) {
+            if (record.result.completion_result_missing) {
+                ++statistics.failures.missing_completion_results;
+            } else if (record.result.terminal_failure) {
                 ++statistics.failures.terminal_failures;
             } else if (record.result.http_status != 0) {
                 ++statistics.failures.rejected;

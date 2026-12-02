@@ -294,6 +294,8 @@ int main(int argc, char* argv[])
         std::cout << "request failures: failed=" << performance.failures.failed
                   << " rejected=" << performance.failures.rejected
                   << " terminal_failures=" << performance.failures.terminal_failures
+                  << " missing_completion_results="
+                  << performance.failures.missing_completion_results
                   << " undispatched=" << performance.failures.undispatched << '\n';
         if (has_failed_requests) {
             return 2;

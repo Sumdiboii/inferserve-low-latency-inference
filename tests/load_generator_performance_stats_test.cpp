@@ -159,6 +159,24 @@ TEST(PerformanceStatistics, AllFailedRequestsHaveZeroSuccessfulGoodput)
     EXPECT_DOUBLE_EQ(*statistics.throughput_requests_per_second, 0.0);
 }
 
+TEST(PerformanceStatistics, MissingCompletionRecordHasDistinctFailureCount)
+{
+    const auto origin = std::chrono::steady_clock::time_point{};
+    RequestResult missing{false, 404, "completion result unavailable", true, false, true};
+    missing.completion_result_missing = true;
+
+    const PerformanceStatistics statistics = calculate_performance_statistics({
+        record(0, origin, origin, origin + 10ms, origin + 20ms),
+        record(1, origin, origin + 1s, origin + 1010ms, origin + 2s, missing),
+    });
+
+    EXPECT_EQ(statistics.completed_requests, 1U);
+    EXPECT_EQ(statistics.failures.failed, 0U);
+    EXPECT_EQ(statistics.failures.rejected, 0U);
+    EXPECT_EQ(statistics.failures.terminal_failures, 0U);
+    EXPECT_EQ(statistics.failures.missing_completion_results, 1U);
+}
+
 TEST(PerformanceStatistics, EmptySamplesProduceNoRatesOrPercentiles)
 {
     const PerformanceStatistics statistics = calculate_performance_statistics({});

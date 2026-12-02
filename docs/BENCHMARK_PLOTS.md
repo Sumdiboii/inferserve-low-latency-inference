@@ -79,7 +79,11 @@ time. It is undefined for a single measured arrival or a same-time burst.
 Warmup rows are excluded from both calculations. Failure,
 HTTP rejection, terminal failure, and undispatched requests are retained in the
 CSV and should be reported separately rather than counted as successful
-throughput.
+throughput. If a completion record was evicted before polling, the request
+remains a failed dispatched row with `completion_result_missing=true`; it is
+not counted as a terminal inference failure or an HTTP admission rejection.
+The same condition can occur after a server restart clears its in-memory
+completion registry.
 
 `dispatch_lag_ms` is `actual_send_ms` minus scheduled arrival time. Despite the
 historical field name, `actual_send_ms` is recorded immediately before the
