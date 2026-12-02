@@ -712,9 +712,9 @@ the load-generator executors, transport, CSV export, dispatch lag, traffic
 patterns, and performance statistics. CTest also registers the Python parser
 and experiment-runner tests.
 
-Latest local verification (2026-12-02): the Release build completed and all
-129 discovered CTest tests passed. The Python plot-parser tests passed 10/10
-and experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
+Latest local verification (2026-12-03): all 131 discovered CTest tests passed
+in the Release validation build. The Python plot-parser tests passed 10/10 and
+experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
 benchmark previously completed for batch sizes 1 and 3 with output checksum
 `3850.000000`; its one-run latency sample is recorded in
 [`benchmarks/README.md`](benchmarks/README.md). That microbenchmark is a smoke

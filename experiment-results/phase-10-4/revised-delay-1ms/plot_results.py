@@ -1,5 +1,5 @@
 """Generate plots for the revised Phase 10.4 comparison."""
-import csv, glob, json, math
+import csv, glob, json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent

@@ -1,5 +1,5 @@
 """Generate Phase 10.4 open-loop versus closed-loop plots."""
-import csv, glob, json, math
+import csv, glob, json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
