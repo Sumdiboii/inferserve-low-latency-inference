@@ -1,13 +1,16 @@
-# Phase 10.2: Maximum Batching Delay Experiment
+# Phase 10.2: Historical Maximum Batching Delay Comparison
 
 ## Objective and configuration
 
-This experiment compares completion latency and achieved throughput at maximum
-batching delays of 0 ms, 1 ms, and 5 ms. All configurations used ONNX Runtime
-CPU with `tests/data/identity_dynamic_batch_2.onnx`, maximum batch size 8,
-fixed-rate open-loop HTTP traffic at 500 requests/second, 1,100 total requests,
-and 100 warmup requests followed by 1,000 measured requests. Each configuration
-ran three repetitions. Delay was the only intended configuration difference.
+This historical comparison records completion latency and achieved
+throughput at maximum batching delays of 0 ms, 1 ms, and 5 ms. All
+configurations used ONNX Runtime CPU with
+`tests/data/identity_dynamic_batch_2.onnx`, maximum batch size 8, fixed-rate
+open-loop HTTP traffic at 500 requests/second, 1,100 total requests, and 100
+warmup requests followed by 1,000 measured requests. Each configuration ran
+three repetitions. Delay was the only intended configuration difference, but
+the server instances ran concurrently, so this was not a controlled isolation
+of delay.
 
 The previously available `Batcher` delay parameter was always set to zero by
 `ServerRuntime` and was not configurable through the server CLI. The focused
@@ -20,7 +23,9 @@ The existing `scripts/run_experiment.py` workflow generated the fixed-rate
 traffic, excluded warmup requests from its summary, wrote one request CSV and
 metadata sidecar per repetition, and aggregated run-level medians and ranges.
 The three InferServe instances ran concurrently on separate local ports; each
-used the same model, backend, batch-size limit, and build. The plot script in
+used the same model, backend, batch-size limit, and build. Concurrent server
+activity could contend for host CPU and affect scheduling, so actual runtime
+conditions were not guaranteed to differ only by delay. The plot script in
 this directory renders the three-configuration plots from the runner summary.
 
 All nine measured runs completed successfully. Every CSV has 1,100 request
@@ -51,15 +56,16 @@ scheduled arrival, as calculated by the existing plotting/summary helpers.
 
 ## Interpretation
 
-At 0 ms, the server sustained approximately the offered 500 requests/second and
-had much lower completion latency. Setting the maximum delay to 1 ms or 5 ms
-coincided with markedly higher p50, p95, and p99 latency and throughput below
-the offered rate. The 5 ms runs had the highest median latencies and lowest
-median throughput. This experiment therefore shows a cost to waiting under
-this workload and runtime setup; it does not show a throughput benefit from the
-longer delay. The results do not establish a general causal or optimal delay:
-there are only three repetitions, run-to-run ranges are nontrivial for tails,
-and machine load and runtime scheduling can affect these measurements.
+In these recorded runs, the 0 ms configuration had lower completion latency
+and tracked the offered 500 requests/second more closely than the 1 ms and
+5 ms configurations. The 5 ms configuration had the highest median latencies
+and lowest median throughput. Because all three server instances ran
+concurrently, this is an association in a confounded comparison, not evidence
+that increasing delay alone caused the differences or that waiting has a
+specific cost. The results do not establish a causal or optimal delay: there
+are only three repetitions, run-to-run ranges are nontrivial for tails, and
+concurrent workload, machine load, and runtime scheduling can affect these
+measurements.
 
 ## Limitations and caveats
 
@@ -67,7 +73,10 @@ These archived CSVs do not contain per-request batch size or server-stage
 timings. Actual batch aggregation was therefore not measured or confirmed,
 despite the maximum batch size being set to 8. New runs export those fields,
 but that instrumentation cannot retroactively attribute these observed
-differences to a measured change in formed batch sizes.
+differences to a measured change in formed batch sizes. Treat this comparison
+as historical exploratory evidence; it should not support a causal claim
+about batching delay. The later instrumented and controlled comparisons are
+the relevant evidence for observed batch formation and server-stage timing.
 
 Throughput is the existing runner's completed-request estimate over its
 measured arrival/completion window, not a server-side throughput counter.

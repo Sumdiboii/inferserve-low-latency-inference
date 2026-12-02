@@ -424,13 +424,17 @@ Details and raw artifacts: [`phase-10-1/RESULTS.md`](experiment-results/phase-10
 
 ![Phase 10.1 throughput](experiment-results/phase-10-1/plot/throughput.svg)
 
-### Phase 10.2 — maximum batching delay
+### Phase 10.2 — historical, confounded maximum-delay comparison
 
-**Question.** What is the latency/throughput tradeoff when the maximum batch
-formation delay is 0, 1, or 5 ms?
+This archived comparison records latency and throughput at maximum batch
+formation delays of 0, 1, and 5 ms. All three server instances ran
+concurrently, so the conditions were not isolated and delay was not
+demonstrated to be the only effective difference.
 
-**Setup.** ONNX Runtime CPU, `identity_dynamic_batch_2.onnx`, maximum batch size
-8, fixed 500 RPS open-loop traffic, and only the delay changed.
+**Setup.** ONNX Runtime CPU, `identity_dynamic_batch_2.onnx`, maximum batch
+size 8, and fixed 500 RPS open-loop traffic. Delay was the only intended
+configuration difference, but concurrent server activity could affect host
+contention and scheduling.
 
 | Maximum delay | p50 ms | p95 ms | p99 ms | Throughput req/s |
 | ---: | ---: | ---: | ---: | ---: |
@@ -438,11 +442,12 @@ formation delay is 0, 1, or 5 ms?
 | 1 ms | 477.096 (438.689–491.080) | 889.684 (765.010–950.366) | 926.394 (801.031–992.848) | 341.300 (332.710–356.341) |
 | 5 ms | 528.427 (520.083–599.074) | 974.941 (959.598–1060.639) | 1016.865 (987.510–1102.065) | 330.319 (322.160–333.854) |
 
-Under this workload, waiting to form batches coincided with much higher
-completion latency and lower completed-request throughput. The experiment does
-not establish a generally optimal delay or prove that formed batches changed,
-because batch composition was not exported for these archived runs and only
-three repetitions were used.
+The recorded 1 ms and 5 ms runs had higher completion latency and lower
+completed-request throughput than the 0 ms runs. This is an observed
+association in a confounded historical comparison, not evidence that delay
+alone caused the differences. The archived runs do not establish an optimal
+delay or prove that formed batches changed: batch composition was not exported,
+the servers ran concurrently, and there were only three repetitions.
 
 Details: [`phase-10-2/RESULTS.md`](experiment-results/phase-10-2/RESULTS.md).
 

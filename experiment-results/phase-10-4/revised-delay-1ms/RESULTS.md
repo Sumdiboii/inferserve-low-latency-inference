@@ -3,11 +3,12 @@
 ## Rationale and methodology
 
 The original Phase 10.4 zero-delay comparison preserved the scheduling
-mechanism difference but did not create a sustained latency episode. Phase 10.2
-already established that the existing CLI-supported 1 ms maximum batching delay
-caused substantial open-loop queueing at 500 requests/sec. This revised run
-uses that supported setting to create a measurable slowdown while keeping all
-other server and workload settings identical between modes.
+mechanism difference but did not create a sustained latency episode. The
+historical Phase 10.2 comparison observed high latency at a configured 1 ms
+maximum batching delay, but its server instances ran concurrently and it
+cannot establish that delay caused the result. This revised run uses that
+supported setting to examine behavior under open-loop and closed-loop traffic;
+it does not rely on Phase 10.2 as controlled evidence.
 
 The open-loop configuration independently scheduled 500 requests/sec. The
 closed-loop configuration used the existing one-outstanding-request executor:
