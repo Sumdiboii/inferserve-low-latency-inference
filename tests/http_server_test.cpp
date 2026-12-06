@@ -205,6 +205,7 @@ TEST(HttpServer, ReportsCompletionRegistryStates)
     EXPECT_NE(success.find("HTTP/1.1 200 OK"), std::string::npos);
     EXPECT_NE(success.find("\"state\":\"terminal\""), std::string::npos);
     EXPECT_NE(success.find("\"status\":\"success\""), std::string::npos);
+    EXPECT_EQ(success.find("\"output\""), std::string::npos);
 
     registry.record_terminal(
         inferserve::RequestId(3),

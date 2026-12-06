@@ -76,8 +76,12 @@ prototype and measurement harness**. It demonstrates admission, batching,
 queueing, backpressure, and workload-generation mechanics; it is not a
 production inference API or a capacity benchmark. The HTTP adapter reports
 terminal status and measurement diagnostics rather than returning inference
-outputs. The archived Phase 10 numbers are local observations, not proof of
-production capacity or a general batching speedup.
+outputs by design: `/infer` acknowledges admission, and `/results/{id}` reports
+completion and server-stage diagnostics. Numerical output correctness is tested
+at the backend boundary against reference data; serializing model outputs over
+HTTP is outside this prototype's measurement API. The archived Phase 10 numbers
+are local observations, not proof of production capacity or a general batching
+speedup.
 
 ## Key capabilities
 

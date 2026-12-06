@@ -64,7 +64,11 @@ counts waiting work rather than work already executing. Invalid input,
 queue-full admission, and shutdown are rejected explicitly. A dispatch-queue
 overflow becomes a terminal completion failure. Accepted work is then
 completed by the backend and exposed through the completion registry for
-`/results/{request_id}` polling.
+`/results/{request_id}` polling. The HTTP API intentionally returns admission
+and terminal status plus timing diagnostics, not inference output tensors.
+Backend numerical correctness is checked directly against reference outputs;
+keeping output serialization out of the measurement API avoids conflating
+inference correctness with transport payload behavior.
 
 ```mermaid
 flowchart TD
