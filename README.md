@@ -184,8 +184,21 @@ Supported server backends are `synthetic` and `onnx`. The ONNX backend expects
 one float32 input and one float32 output; non-batch dimensions must be fixed
 and positive. The leading batch dimension may be dynamic or fixed at one.
 Fixed leading batch dimensions greater than one are rejected because a partial
-batch may be flushed before it fills. The included dynamic fixture is
-[`identity_dynamic_batch_2.onnx`](tests/data/identity_dynamic_batch_2.onnx).
+batch may be flushed before it fills. The repository includes an Identity
+fixture for shape and batching tests, plus a deterministic non-Identity MLP
+fixture for CPU inference and numerical-reference tests:
+[`mlp_dynamic_batch_128x256x128.onnx`](tests/data/mlp_dynamic_batch_128x256x128.onnx).
+The MLP accepts one float32 vector of 128 values per request and returns 128
+float32 values. Its dynamic batch dimension supports batches of compatible
+requests with the same input length. The fixture computes `MatMul -> Relu ->
+MatMul` with dimensions `128 -> 256 -> 128`; it uses fixed deterministic
+weights and is a systems test fixture, not a trained model or an accuracy
+benchmark. Its graph and reference-data details are in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+The built-in HTTP load generator currently sends a two-value input, so it
+cannot generate valid requests for this 128-value fixture; use a client that
+sends the documented input shape until the generator supports configurable
+payloads.
 
 The HTTP server binds to loopback by default. Its transport is local,
 synchronous request/response communication from the load generator's
