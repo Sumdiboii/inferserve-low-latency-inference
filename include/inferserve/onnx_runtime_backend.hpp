@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -111,6 +112,11 @@ public:
             packed_input.insert(packed_input.end(), input.begin(), input.end());
         }
 
+        // Keep all ONNX Runtime work and Ort::Value destruction serialized.
+        // The bundled binary is not sanitizer-instrumented and TSan reports
+        // conflicting allocator accesses during concurrent calls, so do not
+        // rely on the session's documented Run() concurrency contract here.
+        std::lock_guard session_lock(session_mutex_);
         Ort::MemoryInfo memory_info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
         std::vector<int64_t> actual_input_shape = input_shape_;
         actual_input_shape.front() = static_cast<int64_t>(batch.size());
@@ -180,6 +186,7 @@ private:
     std::string model_path_;
     std::unique_ptr<Ort::Env> env_;
     std::unique_ptr<Ort::Session> session_;
+    std::mutex session_mutex_;
     std::string input_name_;
     std::string output_name_;
     std::vector<int64_t> input_shape_;

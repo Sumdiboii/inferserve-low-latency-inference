@@ -5,6 +5,8 @@
 
 #include <charconv>
 #include <csignal>
+#include <atomic>
+#include <cerrno>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -12,11 +14,15 @@
 
 namespace {
 
-volatile std::sig_atomic_t shutdown_requested = 0;
+static_assert(std::atomic<bool>::is_always_lock_free,
+              "signal handler shutdown flag must use lock-free atomics");
+std::atomic<bool> shutdown_requested{false};
 
 void request_shutdown(int)
 {
-    shutdown_requested = 1;
+    const int saved_errno = errno;
+    shutdown_requested.store(true, std::memory_order_relaxed);
+    errno = saved_errno;
 }
 
 }  // namespace

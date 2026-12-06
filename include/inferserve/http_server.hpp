@@ -2,7 +2,6 @@
 
 #include <atomic>
 #include <cstddef>
-#include <csignal>
 #include <cstdint>
 #include <thread>
 #include <vector>
@@ -24,7 +23,7 @@ public:
     HttpServer& operator=(const HttpServer&) = delete;
 
     [[nodiscard]] std::uint16_t port() const noexcept { return port_; }
-    void run(const volatile std::sig_atomic_t* shutdown_requested = nullptr);
+    void run(const std::atomic<bool>* shutdown_requested = nullptr);
     void stop() noexcept;
 
 private:

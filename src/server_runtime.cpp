@@ -32,7 +32,7 @@ ServerRuntime::ServerRuntime(Backend& backend, std::uint16_t port,
 {
 }
 
-void ServerRuntime::run(const volatile std::sig_atomic_t* shutdown_requested)
+void ServerRuntime::run(const std::atomic<bool>* shutdown_requested)
 {
     if (has_run_) {
         throw std::logic_error("server runtime cannot be run more than once");

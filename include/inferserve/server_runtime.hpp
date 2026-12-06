@@ -1,9 +1,9 @@
 #pragma once
 
-#include <csignal>
 #include <cstdint>
 #include <chrono>
 #include <memory>
+#include <atomic>
 
 #include <inferserve/backend.hpp>
 #include <inferserve/batch_dispatch_queue.hpp>
@@ -29,7 +29,7 @@ public:
 
     [[nodiscard]] std::uint16_t port() const noexcept { return server_.port(); }
     [[nodiscard]] RuntimeMetricsSnapshot metrics() const { return metrics_.snapshot(); }
-    void run(const volatile std::sig_atomic_t* shutdown_requested = nullptr);
+    void run(const std::atomic<bool>* shutdown_requested = nullptr);
 
 private:
     void stop_processing() noexcept;

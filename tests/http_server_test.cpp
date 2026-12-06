@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cerrno>
 #include <csignal>
 #include <condition_variable>
 #include <cstddef>
@@ -30,11 +31,15 @@
 
 namespace {
 
-volatile std::sig_atomic_t shutdown_requested = 0;
+static_assert(std::atomic<bool>::is_always_lock_free,
+              "signal handler shutdown flag must use lock-free atomics");
+std::atomic<bool> shutdown_requested{false};
 
 void request_shutdown(int)
 {
-    shutdown_requested = 1;
+    const int saved_errno = errno;
+    shutdown_requested.store(true, std::memory_order_relaxed);
+    errno = saved_errno;
 }
 
 class RecordingOnnxBackend final : public inferserve::Backend {
@@ -486,11 +491,13 @@ TEST(HttpServer, RequestDeadlineReleasesAllClientWorkers)
 
 TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)
 {
+    const auto previous_handler = std::signal(SIGUSR1, request_shutdown);
+    ASSERT_NE(previous_handler, SIG_ERR);
+    shutdown_requested.store(false, std::memory_order_relaxed);
     RecordingOnnxBackend backend(INFERSERVE_TEST_DYNAMIC_BATCH_MODEL_PATH);
     std::future<inferserve::InferenceResults> inference_result = backend.result();
-    volatile std::sig_atomic_t stop_requested = 0;
     inferserve::ServerRuntime server(backend, 0);
-    std::thread server_thread([&] { server.run(&stop_requested); });
+    std::thread server_thread([&] { server.run(&shutdown_requested); });
 
     const std::string http_response = post_infer(server.port(), "{\"input\":[1.5,-2.25]}");
     const bool inference_completed = inference_result.wait_for(std::chrono::seconds(2)) ==
@@ -500,9 +507,11 @@ TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)
         outputs = inference_result.get();
     }
 
-    stop_requested = 1;
+    const int signal_result = ::pthread_kill(server_thread.native_handle(), SIGUSR1);
     server_thread.join();
+    std::signal(SIGUSR1, previous_handler);
 
+    EXPECT_EQ(signal_result, 0);
     EXPECT_NE(http_response.find("HTTP/1.1 202 Accepted"), std::string::npos);
     EXPECT_NE(http_response.find("{\"request_id\":1}"), std::string::npos);
     ASSERT_TRUE(inference_completed);
@@ -512,20 +521,24 @@ TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)
 
 TEST(HttpServer, RuntimeWorkerCountAllowsConcurrentInference)
 {
+    const auto previous_handler = std::signal(SIGUSR1, request_shutdown);
+    ASSERT_NE(previous_handler, SIG_ERR);
+    shutdown_requested.store(false, std::memory_order_relaxed);
     ConcurrentRuntimeBackend backend;
     std::future<void> two_workers_entered = backend.two_workers_entered();
-    volatile std::sig_atomic_t stop_requested = 0;
     inferserve::ServerRuntime server(backend, 0, 1, std::chrono::milliseconds::zero(), 2);
-    std::thread server_thread([&] { server.run(&stop_requested); });
+    std::thread server_thread([&] { server.run(&shutdown_requested); });
 
     const std::string first = post_infer(server.port(), "{\"input\":[1.0]}");
     const std::string second = post_infer(server.port(), "{\"input\":[2.0]}");
     const bool concurrent = two_workers_entered.wait_for(std::chrono::seconds(2)) ==
                             std::future_status::ready;
     backend.release();
-    stop_requested = 1;
+    const int signal_result = ::pthread_kill(server_thread.native_handle(), SIGUSR1);
     server_thread.join();
+    std::signal(SIGUSR1, previous_handler);
 
+    EXPECT_EQ(signal_result, 0);
     EXPECT_NE(first.find("HTTP/1.1 202 Accepted"), std::string::npos);
     EXPECT_NE(second.find("HTTP/1.1 202 Accepted"), std::string::npos);
     EXPECT_TRUE(concurrent);
@@ -536,7 +549,7 @@ TEST(HttpServer, SignalFlagStopsServerWhileClientRequestIsIncomplete)
 {
     const auto previous_handler = std::signal(SIGUSR1, request_shutdown);
     ASSERT_NE(previous_handler, SIG_ERR);
-    shutdown_requested = 0;
+    shutdown_requested.store(false, std::memory_order_relaxed);
 
     inferserve::RequestAdmission admission(1);
     inferserve::HttpServer server(admission, 0);

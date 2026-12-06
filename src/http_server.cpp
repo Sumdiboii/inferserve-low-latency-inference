@@ -169,12 +169,13 @@ bool receive_more(int client,
                   std::chrono::steady_clock::time_point deadline,
                   bool& request_timed_out,
                   const std::atomic<bool>& stopping,
-                  const volatile std::sig_atomic_t* shutdown_requested)
+                  const std::atomic<bool>* shutdown_requested)
 {
     if (max_bytes_to_receive == 0) {
         return false;
     }
-    while (!stopping.load() && (shutdown_requested == nullptr || *shutdown_requested == 0)) {
+    while (!stopping.load() &&
+           (shutdown_requested == nullptr || !shutdown_requested->load(std::memory_order_relaxed))) {
         const auto remaining = deadline - std::chrono::steady_clock::now();
         if (remaining <= std::chrono::steady_clock::duration::zero()) {
             request_timed_out = true;
@@ -236,7 +237,7 @@ void handle_client(int client,
                    CompletionRegistry* completion_registry,
                    std::atomic<std::uint64_t>& next_request_id,
                    const std::atomic<bool>& stopping,
-                   const volatile std::sig_atomic_t* shutdown_requested)
+                   const std::atomic<bool>* shutdown_requested)
 {
     std::string request;
     std::array<char, 2048> buffer{};
@@ -355,7 +356,8 @@ void handle_client(int client,
             if (!receive_more(client, buffer, request, body_bytes_remaining, request_deadline,
                               request_timed_out, stopping, shutdown_requested)) {
                 if (stopping.load() ||
-                    (shutdown_requested != nullptr && *shutdown_requested != 0)) {
+                    (shutdown_requested != nullptr &&
+                     shutdown_requested->load(std::memory_order_relaxed))) {
                     return;
                 }
                 if (request_timed_out) {
@@ -443,7 +445,7 @@ HttpServer::~HttpServer()
     }
 }
 
-void HttpServer::run(const volatile std::sig_atomic_t* shutdown_requested)
+void HttpServer::run(const std::atomic<bool>* shutdown_requested)
 {
     std::vector<std::thread> client_workers;
     client_workers.reserve(kClientWorkerCount);
@@ -468,7 +470,8 @@ void HttpServer::run(const volatile std::sig_atomic_t* shutdown_requested)
 
     try {
         while (!stopping_.load()) {
-            if (shutdown_requested != nullptr && *shutdown_requested != 0) {
+            if (shutdown_requested != nullptr &&
+                shutdown_requested->load(std::memory_order_relaxed)) {
                 stop();
                 break;
             }

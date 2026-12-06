@@ -12,6 +12,7 @@
 #include <inferserve/server_runtime.hpp>
 
 #include <chrono>
+#include <atomic>
 #include <condition_variable>
 #include <csignal>
 #include <cstddef>
@@ -72,7 +73,7 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
 {
     RecordingBackend backend;
     inferserve::ServerRuntime runtime(backend, 0);
-    volatile std::sig_atomic_t shutdown_requested = 0;
+    std::atomic<bool> shutdown_requested{false};
     std::thread server_thread([&] { runtime.run(&shutdown_requested); });
 
     const auto send_request = [&](std::size_t, double) {
@@ -86,7 +87,7 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
     const auto closed_records = inferserve::load_generator::execute_closed_loop_with_results(1, send_request);
 
     const bool backend_processed_requests = backend.wait_for_inferences(9);
-    shutdown_requested = 1;
+    shutdown_requested.store(true, std::memory_order_relaxed);
     server_thread.join();
 
     ASSERT_EQ(open_records.size(), 8);
@@ -115,12 +116,12 @@ TEST(HttpTransport, RecordsTerminalInferenceFailure)
 {
     FailingBackend backend;
     inferserve::ServerRuntime runtime(backend, 0);
-    volatile std::sig_atomic_t shutdown_requested = 0;
+    std::atomic<bool> shutdown_requested{false};
     std::thread server_thread([&] { runtime.run(&shutdown_requested); });
 
     const auto result = inferserve::load_generator::send_infer_request(
         "127.0.0.1", runtime.port());
-    shutdown_requested = 1;
+    shutdown_requested.store(true, std::memory_order_relaxed);
     server_thread.join();
 
     EXPECT_FALSE(result.success) << result.error;
