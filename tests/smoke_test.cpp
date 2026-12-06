@@ -440,6 +440,16 @@ TEST(OnnxRuntimeBackend, MatchesPythonMlpReferenceOutputsForSingleAndBatchedRequ
     }
 }
 
+TEST(OnnxRuntimeBackend, MlpRejectsEmptyBatchesAndIncorrectFeatureLengths)
+{
+    OnnxRuntimeBackend backend(INFERSERVE_TEST_MLP_MODEL_PATH);
+    backend.load();
+
+    EXPECT_THROW(static_cast<void>(backend.infer(Batch{})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(backend.infer(Batch{Data(127, 1.0F)})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(backend.infer(Batch{Data(129, 1.0F)})), std::invalid_argument);
+}
+
 TEST(OnnxRuntimeBackend, RejectsInputsWithWrongFeatureElementCount)
 {
     OnnxRuntimeBackend backend(INFERSERVE_TEST_DYNAMIC_BATCH_MODEL_PATH);
