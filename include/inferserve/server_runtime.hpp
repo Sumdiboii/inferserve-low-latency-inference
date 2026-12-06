@@ -21,7 +21,8 @@ class ServerRuntime {
 public:
     ServerRuntime(Backend& backend, std::uint16_t port);
     ServerRuntime(Backend& backend, std::uint16_t port, std::size_t max_batch_size,
-                  std::chrono::milliseconds max_batch_delay = std::chrono::milliseconds::zero());
+                  std::chrono::milliseconds max_batch_delay = std::chrono::milliseconds::zero(),
+                  std::size_t worker_count = 1);
 
     ServerRuntime(const ServerRuntime&) = delete;
     ServerRuntime& operator=(const ServerRuntime&) = delete;
@@ -36,6 +37,7 @@ private:
     RuntimeMetrics metrics_;
     std::size_t max_batch_size_;
     std::chrono::milliseconds max_batch_delay_;
+    std::size_t worker_count_;
     CompletionRegistry completion_registry_{4096, std::chrono::minutes(5)};
     RequestAdmission admission_{1024, &metrics_, &completion_registry_};
     BatchDispatchQueue dispatch_queue_{1024};

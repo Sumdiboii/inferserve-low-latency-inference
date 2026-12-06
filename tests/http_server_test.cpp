@@ -8,10 +8,13 @@
 #include <inferserve/onnx_runtime_backend.hpp>
 #include <inferserve/server_runtime.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
+#include <condition_variable>
 #include <cstddef>
 #include <future>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -54,6 +57,54 @@ public:
 private:
     inferserve::OnnxRuntimeBackend backend_;
     std::promise<inferserve::InferenceResults> result_promise_;
+};
+
+class ConcurrentRuntimeBackend final : public inferserve::Backend {
+public:
+    void load() override {}
+
+    [[nodiscard]] inferserve::InferenceResults infer(const inferserve::Batch& batch) override
+    {
+        std::unique_lock lock(mutex_);
+        ++active_;
+        maximum_active_ = std::max(maximum_active_, active_);
+        if (maximum_active_ >= 2 && !two_workers_entered_) {
+            two_workers_entered_ = true;
+            two_workers_entered_promise_.set_value();
+        }
+        condition_.wait(lock, [this] { return released_; });
+        --active_;
+        return inferserve::InferenceResults(batch.size(), inferserve::Data{1.0F});
+    }
+
+    [[nodiscard]] std::size_t max_batch_size() const override { return 1; }
+    [[nodiscard]] std::string_view name() const noexcept override { return "concurrent-runtime-test"; }
+    [[nodiscard]] std::future<void> two_workers_entered()
+    {
+        return two_workers_entered_promise_.get_future();
+    }
+    void release()
+    {
+        {
+            std::lock_guard lock(mutex_);
+            released_ = true;
+        }
+        condition_.notify_all();
+    }
+    [[nodiscard]] std::size_t maximum_active() const
+    {
+        std::lock_guard lock(mutex_);
+        return maximum_active_;
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::condition_variable condition_;
+    std::promise<void> two_workers_entered_promise_;
+    std::size_t active_ = 0;
+    std::size_t maximum_active_ = 0;
+    bool two_workers_entered_ = false;
+    bool released_ = false;
 };
 
 std::string get_response(std::uint16_t port, const std::string& request)
@@ -457,6 +508,28 @@ TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)
     ASSERT_TRUE(inference_completed);
     ASSERT_EQ(outputs.size(), 1U);
     EXPECT_EQ(outputs.front(), (inferserve::Data{1.5F, -2.25F}));
+}
+
+TEST(HttpServer, RuntimeWorkerCountAllowsConcurrentInference)
+{
+    ConcurrentRuntimeBackend backend;
+    std::future<void> two_workers_entered = backend.two_workers_entered();
+    volatile std::sig_atomic_t stop_requested = 0;
+    inferserve::ServerRuntime server(backend, 0, 1, std::chrono::milliseconds::zero(), 2);
+    std::thread server_thread([&] { server.run(&stop_requested); });
+
+    const std::string first = post_infer(server.port(), "{\"input\":[1.0]}");
+    const std::string second = post_infer(server.port(), "{\"input\":[2.0]}");
+    const bool concurrent = two_workers_entered.wait_for(std::chrono::seconds(2)) ==
+                            std::future_status::ready;
+    backend.release();
+    stop_requested = 1;
+    server_thread.join();
+
+    EXPECT_NE(first.find("HTTP/1.1 202 Accepted"), std::string::npos);
+    EXPECT_NE(second.find("HTTP/1.1 202 Accepted"), std::string::npos);
+    EXPECT_TRUE(concurrent);
+    EXPECT_EQ(backend.maximum_active(), 2U);
 }
 
 TEST(HttpServer, SignalFlagStopsServerWhileClientRequestIsIncomplete)

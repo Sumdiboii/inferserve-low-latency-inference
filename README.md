@@ -91,7 +91,7 @@ speedup.
 | Backpressure and rejection | Invalid input, queue-full admission, and shutdown are explicit outcomes; dispatch overflow becomes a terminal queue-full failure. |
 | Dynamic batching | Requests with compatible input shapes are grouped up to the configured maximum; the delay starts when the first request enters a batch. |
 | Batch dispatch | A bounded dispatch queue separates batch formation from execution. |
-| Worker pool | A worker pool drains dispatched batches and invokes one shared backend instance. |
+| Worker pool | A configurable worker pool (default 1) drains dispatched batches and invokes one shared backend instance; `--worker-count` sets its size. |
 | Backend abstraction | The same runtime can use controlled synthetic work or real ONNX Runtime CPU inference. |
 | HTTP server | A thin adapter accepts `/infer` requests and exposes completion through `/results/{request_id}`. |
 | Independent load generation | Fixed-rate, burst, and Poisson patterns are available; fixed-rate is the Phase 10 open-loop workload. |
@@ -165,7 +165,7 @@ The implementation details and design boundaries are documented in
 | Admission | Validate and accept work | Admission queue capacity is 1024; accepted work is separate from in-flight execution | [`request_admission.hpp`](include/inferserve/request_admission.hpp) |
 | Dynamic batcher | Build compatible batches | Delay begins with the first request; zero delay drains immediately | [`batcher.hpp`](include/inferserve/batcher.hpp) |
 | Dispatch queue | Buffer formed batches | Bounded handoff between batching and execution | [`batch_dispatch_queue.hpp`](include/inferserve/batch_dispatch_queue.hpp) |
-| Worker pool | Execute dispatched batches | Runtime starts one worker and shares one backend instance | [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp), [`server_runtime.cpp`](src/server_runtime.cpp) |
+| Worker pool | Execute dispatched batches | Runtime shares one backend instance across the configured worker count (default 1) | [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp), [`server_runtime.cpp`](src/server_runtime.cpp) |
 | Backend interface | Define inference ownership | Scheduling is outside the backend; `infer()` receives a complete batch | [`backend.hpp`](include/inferserve/backend.hpp) |
 | Synthetic backend | Controlled non-model work | Useful for queueing experiments; it must not be presented as model inference | [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp) |
 | ONNX Runtime backend | Real CPU model execution | Pinned ONNX Runtime 1.20.1, one shared session, dynamic batch packing/scattering | [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) |
@@ -347,9 +347,10 @@ no fixed offered-rate argument.
 
 ## Internal design and implementation
 
-The server runtime constructs the backend, starts the batcher and one-worker
-pool, runs the HTTP adapter, then stops admission and drains processing during
-shutdown. The key modules are:
+The server runtime loads the backend, starts the batcher and a worker pool,
+runs the HTTP adapter, then stops admission and drains processing during
+shutdown. `--worker-count <N>` configures the inference pool and defaults to
+1. The key modules are:
 
 | Area | Implementation | Notes |
 | --- | --- | --- |
@@ -763,8 +764,8 @@ model timing. The relevant variables are:
 - **Queueing:** bounded admission and dispatch queues make pressure visible.
 - **Batching:** waiting can increase batch opportunity while adding completion
   latency.
-- **Concurrency:** the server uses a worker pool over one shared backend; the
-  current runtime starts one worker.
+- **Concurrency:** `--worker-count` controls the inference pool over one shared
+  backend; it defaults to one worker.
 - **Throughput:** the reported value is successful completed work per measured
   client completion window.
 - **Tail latency:** p95 and p99 expose queueing and scheduling variability that

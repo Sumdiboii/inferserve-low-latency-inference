@@ -182,13 +182,15 @@ may normalize them to relative paths for portability without changing results.
 
 ## Backend ownership and concurrency
 
-The worker pool uses one shared backend instance. `BatchWorkerPool` borrows a
-`Backend&`; the owner constructs and loads the backend before starting the pool,
-keeps it alive until the pool has shut down and joined, and destroys it
-afterward. The pool does not own, clone, or initialize separate backend
-instances. Since workers call `infer()` concurrently on that shared instance,
-every implementation must either support concurrent inference or synchronize
-inside `infer()`. `load()` is completed before workers start.
+The worker pool uses one shared backend instance. Its count is configurable
+with the server's `--worker-count` option and defaults to one.
+`BatchWorkerPool` borrows a `Backend&`; the owner constructs and loads the
+backend before starting the pool, keeps it alive until the pool has shut down
+and joined, and destroys it afterward. The pool does not own, clone, or
+initialize separate backend instances. Since workers call `infer()`
+concurrently on that shared instance, every implementation must either support
+concurrent inference or synchronize inside `infer()`. `load()` is completed
+before workers start.
 
 Phase 6.3 retains one shared `Ort::Session` for the worker pool. The project
 pins ONNX Runtime 1.20.1, and this backend creates default `SessionOptions`
@@ -229,11 +231,11 @@ parallelism across those calls. This is an initial policy, not an optimal
 setting for every model or CPU; revisit it with measurements before tuning.
 
 The existing `SyntheticBackend` has immutable configuration and uses only
-call-local results, so sharing it is safe. The worker-pool concurrency test
-exercises concurrent calls through one backend instance. The shared-session
-decision applies to the pinned default CPU provider; additional providers and
-custom operators require their own concurrency review. Worker-count and
-intra-op/inter-op tuning remain future work.
+call-local results, so sharing it is safe. Worker-pool tests exercise concurrent
+calls through one backend instance. The shared-session decision applies to the
+pinned default CPU provider; additional providers and custom operators require
+their own concurrency review. Worker scaling and intra-op/inter-op tuning
+remain measurement work.
 
 The `OnnxRuntimeBackend` uses the pinned ONNX Runtime CPU 1.20.1 package and
 owns one environment and one session for its lifetime. `load()` inspects one
