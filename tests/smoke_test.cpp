@@ -381,6 +381,75 @@ TEST(OnnxRuntimeBackend, MatchesPythonIdentityReferenceOutputs)
     }
 }
 
+TEST(OnnxRuntimeBackend, MatchesPythonMlpReferenceOutputsForSingleAndBatchedRequests)
+{
+    struct ReferenceCase {
+        std::string name;
+        Batch inputs;
+        InferenceResults expected;
+    };
+
+    std::ifstream reference_file(INFERSERVE_TEST_MLP_REFERENCE_PATH);
+    ASSERT_TRUE(reference_file) << "could not open MLP reference data";
+
+    std::vector<ReferenceCase> cases;
+    while (true) {
+        std::string name;
+        if (!(reference_file >> name)) {
+            break;
+        }
+        Data input(128);
+        Data expected(128);
+        for (float& value : input) {
+            ASSERT_TRUE(static_cast<bool>(reference_file >> value)) << "malformed MLP input data";
+        }
+        for (float& value : expected) {
+            ASSERT_TRUE(static_cast<bool>(reference_file >> value)) << "malformed MLP output data";
+        }
+        if (cases.empty() || cases.back().name != name) {
+            cases.push_back(ReferenceCase{name, {}, {}});
+        }
+        cases.back().inputs.push_back(std::move(input));
+        cases.back().expected.push_back(std::move(expected));
+    }
+    ASSERT_TRUE(reference_file.eof()) << "malformed MLP reference data";
+    ASSERT_EQ(cases.size(), 2U);
+    EXPECT_EQ(cases[0].name, "batch_one");
+    ASSERT_EQ(cases[0].inputs.size(), 1U);
+    EXPECT_EQ(cases[1].name, "batch_three");
+    ASSERT_EQ(cases[1].inputs.size(), 3U);
+
+    OnnxRuntimeBackend backend(INFERSERVE_TEST_MLP_MODEL_PATH);
+    backend.load();
+    EXPECT_EQ(backend.input_shape(), (std::vector<int64_t>{-1, 128}));
+    EXPECT_EQ(backend.output_shape(), (std::vector<int64_t>{-1, 128}));
+    ASSERT_GE(backend.max_batch_size(), 3U);
+
+    for (const ReferenceCase& reference : cases) {
+        const InferenceResults actual = backend.infer(reference.inputs);
+        ASSERT_EQ(actual.size(), reference.expected.size()) << reference.name;
+        for (std::size_t request = 0; request < actual.size(); ++request) {
+            ASSERT_EQ(actual[request].size(), reference.expected[request].size()) << reference.name;
+            for (std::size_t element = 0; element < actual[request].size(); ++element) {
+                const float expected = reference.expected[request][element];
+                const float tolerance = 1.0e-4F + 1.0e-4F * std::abs(expected);
+                EXPECT_NEAR(actual[request][element], expected, tolerance)
+                    << reference.name << " request " << request << " element " << element;
+            }
+        }
+    }
+}
+
+TEST(OnnxRuntimeBackend, MlpRejectsEmptyBatchesAndIncorrectFeatureLengths)
+{
+    OnnxRuntimeBackend backend(INFERSERVE_TEST_MLP_MODEL_PATH);
+    backend.load();
+
+    EXPECT_THROW(static_cast<void>(backend.infer(Batch{})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(backend.infer(Batch{Data(127, 1.0F)})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(backend.infer(Batch{Data(129, 1.0F)})), std::invalid_argument);
+}
+
 TEST(OnnxRuntimeBackend, RejectsInputsWithWrongFeatureElementCount)
 {
     OnnxRuntimeBackend backend(INFERSERVE_TEST_DYNAMIC_BATCH_MODEL_PATH);

@@ -145,6 +145,8 @@ if(BUILD_TESTING)
             INFERSERVE_TEST_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/identity_1x2.onnx"
             INFERSERVE_TEST_DYNAMIC_BATCH_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/identity_dynamic_batch_2.onnx"
             INFERSERVE_TEST_PYTHON_REFERENCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/identity_python_reference.txt"
+            INFERSERVE_TEST_MLP_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/mlp_dynamic_batch_128x256x128.onnx"
+            INFERSERVE_TEST_MLP_REFERENCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/mlp_python_reference.txt"
         )
     endif()
 
