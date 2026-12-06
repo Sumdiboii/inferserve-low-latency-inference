@@ -231,11 +231,12 @@ parallelism across those calls. This is an initial policy, not an optimal
 setting for every model or CPU; revisit it with measurements before tuning.
 
 The existing `SyntheticBackend` has immutable configuration and uses only
-call-local results, so sharing it is safe. Worker-pool tests exercise concurrent
-calls through one backend instance. The shared-session decision applies to the
-pinned default CPU provider; additional providers and custom operators require
-their own concurrency review. Worker scaling and intra-op/inter-op tuning
-remain measurement work.
+call-local results, so sharing it is safe. Tests exercise concurrent calls
+through one synthetic backend and through one loaded `OnnxRuntimeBackend`
+session, checking the results returned to each caller. The shared-session
+decision applies to the pinned default CPU provider; additional providers and
+custom operators require their own concurrency review. Worker scaling and
+intra-op/inter-op tuning remain measurement work.
 
 The `OnnxRuntimeBackend` uses the pinned ONNX Runtime CPU 1.20.1 package and
 owns one environment and one session for its lifetime. `load()` inspects one
