@@ -1084,6 +1084,32 @@ TEST(BatchWorkerPool, ConfiguredWorkersProcessBatchesConcurrently)
     }
 }
 
+TEST(BatchWorkerPool, BackendFailuresCompleteRequestsAndWorkersContinue)
+{
+    BatchDispatchQueue dispatch_queue(2);
+    ThrowingBackend backend;
+    BatchWorkerPool workers(dispatch_queue, backend, 2);
+    std::vector<std::future<Response>> responses;
+
+    for (std::uint64_t id = 30; id < 32; ++id) {
+        BatchDispatchQueue::RequestBatch batch;
+        Request request(RequestId(id), Data{static_cast<float>(id)});
+        responses.push_back(request.get_future());
+        batch.push_back(std::move(request));
+        ASSERT_TRUE(dispatch_queue.try_push(std::move(batch)));
+    }
+
+    workers.start();
+    workers.shutdown();
+    workers.join();
+
+    for (std::size_t index = 0; index < responses.size(); ++index) {
+        const Response response = responses[index].get();
+        EXPECT_EQ(response.id, RequestId(index + 30));
+        EXPECT_EQ(response.status, Status::BackendError);
+    }
+}
+
 TEST(BatchWorkerPool, ShutdownWakesWorkersWaitingOnEmptyQueue)
 {
     BatchDispatchQueue dispatch_queue(1);
