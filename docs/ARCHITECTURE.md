@@ -133,15 +133,59 @@ completions. For HTTP, request submission and terminal-result polling use
 separate worker pools so a request waiting on completion polling does not occupy
 a submission worker. `--concurrency` sets the number of workers in each pool;
 the default is four and the CLI accepts values up to 64. The submission and
-completion queues are each bounded at 1,024 entries. `actual_send_ms` is
-recorded immediately before the submission callback, so `dispatch_lag_ms`
-measures client callback-dispatch delay before HTTP DNS/connect/send. It is not
-a wire-send timestamp or server queue measurement. Completion still includes
-the 10 ms polling interval and detection delay. A low configured concurrency
-can limit submission or result collection, so it must be recorded and checked
-when interpreting throughput. In closed-loop mode, one request is sent and
+completion queues are each bounded at 1,024 entries. `actual_send_ms` remains
+the legacy timestamp recorded immediately before the submission callback;
+`callback_start_ms` makes that meaning explicit. `socket_send_ms` records the
+time immediately before the first POST `send()` syscall, after DNS and connect.
+It records a send attempt, not server receipt. Dispatch lag remains callback
+start minus scheduled arrival, while scheduled-to-socket-send lag is reported
+separately. Queue-full arrivals are counted as undispatched and pending-request
+queue saturation; completion-queue saturation counts a submission worker that
+had to wait for space. Run output and metadata include both queue capacities,
+the worker count, callback and socket-send counts, HTTP admissions, and client
+user/system CPU time and utilization as a percentage of one core. Completion
+still includes the 10 ms polling interval and detection delay. A low configured
+concurrency can limit submission or result collection, so it must be recorded
+and checked when interpreting throughput. In closed-loop mode, one request is sent and
 completed before the next is scheduled, so its effective offered rate falls as
 completion latency rises. The two modes are not rate-matched workloads.
+
+The CLI summary and metadata state the effective bounds. Let `W` be the
+effective worker count (`min(--concurrency, request_count)`). Open-loop HTTP
+uses `W` submission workers and `W` completion pollers. Its pending request and
+pending completion queues each hold at most 1,024 entries. The theoretical
+upper bound on outstanding admitted inferences is
+`min(request_count, 1,024 + 2W)`: queued completion tasks, active pollers, and
+submissions waiting for completion-queue space. At most `min(request_count,
+2W)` HTTP exchanges are active concurrently. Total executor work in flight,
+including unsent arrivals, is at most `min(request_count, 2,048 + 2W)`.
+Open-loop simulated traffic uses one pending queue and `W` callbacks, giving a
+total outstanding-work bound of `min(request_count, 1,024 + W)`. Closed-loop
+traffic has at most one outstanding request. These are generator-side upper
+bounds; server admission limits and failures can reduce the number actually
+accepted or completed.
+
+For HTTP runs, each CSV row records the count of fully sent completion GETs
+and successfully established TCP connections attributed to that inference
+request. The summary reports totals and averages per HTTP 202 admission. A
+poll attempt that fails before its GET is fully sent is not counted as a
+polling request; an unsuccessful connect is not counted as an established
+connection. The admission POST's established connection is included in the
+connection count.
+
+Persistent HTTP connections were evaluated and are not enabled in the current
+transport. The server sends `Connection: close`, handles one request per client
+socket, and releases its HTTP worker after closing that socket. Reusing a
+socket across the admission POST and completion polls would require a
+multi-request connection handler on the server. Keeping that handler blocked
+while a client waits between 10 ms polls could occupy one of the server's four
+HTTP workers for the full inference duration and reduce admission capacity.
+The connection-count and end-to-end latency metrics make this cost visible,
+but this implementation has no keep-alive mode, so it does not claim a
+measured latency or server-load improvement from persistence. Revisit after
+the HTTP layer can process persistent connections without dedicating a worker
+to an idle socket, and compare both client-observed latency and server load at
+the same offered schedule.
 
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the
@@ -168,12 +212,47 @@ shape, arrival process, batching policy, queue capacities, worker settings,
 backend choice, model details when applicable, hardware/software environment,
 and measurement definitions.
 
+### When a result can support a capacity claim
+
+A higher target rate is an offered-load setting; it is not a server capacity
+measurement by itself. A capacity claim requires an open-loop run that
+maintains its scheduled arrivals, records every failure and undispatched
+arrival, and includes enough client-side evidence to show the load generator
+was not limiting the result. Review callback-start and socket-send lag, client
+CPU, queue saturation, and the independent load-generator calibration at a
+comparable request rate. Report the target rate, actual dispatch/completion
+counts, failures, and the evidence used to rule out client saturation together.
+If any of those measurements are absent or indicate client scheduling lag,
+client CPU saturation, endpoint pressure, or queue overflow, describe the
+result as an observation at that offered load rather than server capacity.
+
+Under this rule, the current experiments do not establish InferServe capacity.
+The independent calibration gives a clean baseline through 500 requests/s;
+at 1,000 requests/s the endpoint harness approached one CPU core, at 2,000
+requests/s callback starts fell behind the schedule, and at 4,000 requests/s
+the client queue filled. The older in-server sweeps do not show a stable
+throughput plateau, and their archived measurements lack some of the evidence
+needed to attribute a limit to the server. Their rates remain workload
+observations, not capacity estimates.
+
 The Phase 10 CSV and sidecars do not export a batch-size distribution or a
 per-request batch identifier, so batch aggregation cannot be verified from
 those artifacts. Phase 10.3 showed increased latency and dispatch-lag
 variability at higher offered rates, but achieved throughput continued to track
 offered load through 3,000 RPS; it therefore does not establish a clear
 throughput plateau or definitive saturation point.
+
+The load generator was also calibrated against a minimal loopback endpoint
+that immediately acknowledged and completed requests without running
+InferServe. In three repetitions it maintained 250 and 500 requests/s with no
+failures or undispatched arrivals, and completed 1,000 requests/s while the
+Python endpoint harness approached one CPU core. At 2,000 requests/s callback
+dispatch lag rose substantially; at 4,000 requests/s the generator's pending
+queue filled. The endpoint harness itself became CPU intensive above 1,000
+requests/s, so these measurements establish a reproducible low-rate baseline,
+not a load-generator ceiling or InferServe capacity. See the
+[`Phase C.1 calibration report`](../experiment-results/phase-c-load-generator-baseline/RESULTS.md)
+and its [`calibration script`](../scripts/calibrate_load_generator.py).
 
 The experiment runner resolves output directories and writes absolute `csv`
 and `metadata` path strings into newly generated summary JSON. This is current

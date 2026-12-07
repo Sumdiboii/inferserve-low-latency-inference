@@ -7,6 +7,7 @@
 #include "performance_stats.hpp"
 #include "traffic_pattern.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstddef>
@@ -21,7 +22,12 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
+
+#if !defined(_WIN32)
+#include <sys/resource.h>
+#endif
 
 namespace {
 
@@ -44,6 +50,8 @@ struct Options {
     std::uint16_t http_port = 0;
     std::size_t warmup_count = 0;
     std::size_t open_loop_concurrency = inferserve::load_generator::kOpenLoopWorkerCount;
+    std::chrono::milliseconds polling_interval =
+        inferserve::load_generator::kHttpCompletionPollingInterval;
 };
 
 bool parse_options(int argc, char* argv[], int positional_argc, Options& options, bool allow_concurrency)
@@ -68,6 +76,13 @@ bool parse_options(int argc, char* argv[], int positional_argc, Options& options
                 return false;
             }
             options.open_loop_concurrency = concurrency;
+        } else if (option == "--poll-interval-ms" && argument < argc) {
+            std::uint64_t interval_ms = 0;
+            if (!parse_integer(std::string_view(argv[argument++]), interval_ms) ||
+                interval_ms == 0 || interval_ms > 60000) {
+                return false;
+            }
+            options.polling_interval = std::chrono::milliseconds(interval_ms);
         } else if (option == "--http" && argument + 1 < argc && options.http_host.empty()) {
             options.http_host = argv[argument++];
             unsigned int port = 0;
@@ -86,10 +101,10 @@ bool parse_options(int argc, char* argv[], int positional_argc, Options& options
 void print_usage()
 {
     std::cerr << "Usage:\n"
-                 "  inferserve_load_generator fixed-rate <count> <rate-per-second> [--concurrency <N>] [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator burst <count> [--concurrency <N>] [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator poisson <count> <rate-per-second> <seed> [--concurrency <N>] [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator closed-loop <count> [--warmup-count <N>] [--http <host> <port>] [--csv <file>]\n";
+                 "  inferserve_load_generator fixed-rate <count> <rate-per-second> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator burst <count> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator poisson <count> <rate-per-second> <seed> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator closed-loop <count> [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n";
 }
 
 std::string utc_timestamp()
@@ -111,6 +126,32 @@ void print_rate(std::string_view label, const std::optional<double>& rate)
     std::cout << label << ": ";
     if (rate.has_value()) {
         std::cout << *rate << " requests/s\n";
+    } else {
+        std::cout << "n/a\n";
+    }
+}
+
+std::optional<std::pair<double, double>> process_cpu_seconds()
+{
+#if !defined(_WIN32)
+    rusage usage{};
+    if (::getrusage(RUSAGE_SELF, &usage) == 0) {
+        const auto seconds = [](const timeval& value) {
+            return static_cast<double>(value.tv_sec) + static_cast<double>(value.tv_usec) / 1'000'000.0;
+        };
+        return std::pair{seconds(usage.ru_utime), seconds(usage.ru_stime)};
+    }
+#endif
+    return std::nullopt;
+}
+
+void print_latency_summary(std::string_view label,
+                           const std::optional<inferserve::load_generator::LatencyPercentiles>& values)
+{
+    std::cout << label << " (ms): ";
+    if (values.has_value()) {
+        std::cout << "p50=" << values->p50_ms << " p95=" << values->p95_ms
+                  << " p99=" << values->p99_ms << " samples=" << values->sample_count << '\n';
     } else {
         std::cout << "n/a\n";
     }
@@ -144,7 +185,8 @@ int main(int argc, char* argv[])
         const auto execute_request = [&options, &output_mutex, pattern = std::string(pattern)](
                                          std::size_t index, double scheduled_seconds) {
             if (!options.http_host.empty()) {
-                return inferserve::load_generator::send_infer_request(options.http_host, options.http_port);
+                return inferserve::load_generator::send_infer_request(
+                    options.http_host, options.http_port, options.polling_interval);
             }
             const std::lock_guard lock(output_mutex);
             std::cout << (pattern == "closed-loop" ? "closed-loop simulated request " : "simulated request ")
@@ -214,25 +256,53 @@ int main(int argc, char* argv[])
                                                  : std::optional<double>(arrivals.empty() ? 0.0 : arrivals.back());
         metadata.poisson_seed = poisson_seed;
         metadata.concurrency = concurrency;
+        metadata.effective_worker_count = closed_loop ? (count == 0 ? 0 : 1) :
+            std::min(count, options.open_loop_concurrency);
+        if (closed_loop) {
+            metadata.max_outstanding_generator_requests = count == 0 ? 0 : 1;
+        }
         if (!options.http_host.empty()) {
             metadata.http_host = std::string(options.http_host);
             metadata.http_port = options.http_port;
             metadata.completion_polling_interval_ms =
-                inferserve::load_generator::kHttpCompletionPollingInterval.count();
+                static_cast<std::uint64_t>(options.polling_interval.count());
+            if (closed_loop) {
+                metadata.max_outstanding_admitted_inferences = count == 0 ? 0 : 1;
+                metadata.max_concurrent_http_exchanges = count == 0 ? 0 : 1;
+            }
         }
         if (!closed_loop) {
             metadata.concurrency = options.open_loop_concurrency;
+            metadata.pending_request_queue_capacity =
+                inferserve::load_generator::kOpenLoopPendingRequestCapacity;
+            const std::size_t workers = *metadata.effective_worker_count;
+            if (options.http_host.empty()) {
+                metadata.max_outstanding_generator_requests = std::min(
+                    count, inferserve::load_generator::kOpenLoopPendingRequestCapacity + workers);
+            } else {
+                metadata.pending_completion_queue_capacity =
+                    inferserve::load_generator::kOpenLoopPendingCompletionCapacity;
+                metadata.completion_worker_count = workers;
+                metadata.max_outstanding_admitted_inferences = std::min(
+                    count, inferserve::load_generator::kOpenLoopPendingCompletionCapacity + (2 * workers));
+                metadata.max_concurrent_http_exchanges = std::min(count, 2 * workers);
+                metadata.max_outstanding_generator_requests = std::min(
+                    count, inferserve::load_generator::kOpenLoopPendingRequestCapacity +
+                               inferserve::load_generator::kOpenLoopPendingCompletionCapacity + (2 * workers));
+            }
         }
         inferserve::load_generator::collect_benchmark_environment_start(metadata);
 
         const auto run_started = std::chrono::steady_clock::now();
+        const auto cpu_started = process_cpu_seconds();
         if (closed_loop) {
             records = inferserve::load_generator::execute_closed_loop_with_results(count, execute_request);
         } else if (!options.http_host.empty()) {
             records = inferserve::load_generator::execute_open_loop_async_with_results(
                 arrivals,
                 [&options](std::size_t, double) {
-                    return inferserve::load_generator::submit_infer_request(options.http_host, options.http_port);
+                    return inferserve::load_generator::submit_infer_request(
+                        options.http_host, options.http_port, options.polling_interval);
                 },
                 options.open_loop_concurrency);
         } else {
@@ -242,6 +312,16 @@ int main(int argc, char* argv[])
         inferserve::load_generator::collect_benchmark_environment_end(metadata);
         metadata.duration_seconds =
             std::chrono::duration<double>(std::chrono::steady_clock::now() - run_started).count();
+        const auto cpu_ended = process_cpu_seconds();
+        if (cpu_started.has_value() && cpu_ended.has_value()) {
+            metadata.client_user_cpu_seconds = cpu_ended->first - cpu_started->first;
+            metadata.client_system_cpu_seconds = cpu_ended->second - cpu_started->second;
+            if (metadata.duration_seconds > 0.0) {
+                metadata.client_cpu_percent_of_one_core =
+                    ((*metadata.client_user_cpu_seconds + *metadata.client_system_cpu_seconds) /
+                     metadata.duration_seconds) * 100.0;
+            }
+        }
 
         bool has_failed_requests = false;
         for (const auto& record : records) {
@@ -279,6 +359,71 @@ int main(int argc, char* argv[])
         const auto performance =
             inferserve::load_generator::calculate_performance_statistics(records, options.warmup_count);
         std::cout << "performance statistics:\n";
+        std::cout << "load-generator limits: configured concurrency="
+                  << (metadata.concurrency.has_value() ? std::to_string(*metadata.concurrency) : "n/a")
+                  << ", effective submission/callback workers=" << *metadata.effective_worker_count;
+        if (metadata.completion_worker_count.has_value()) {
+            std::cout << ", completion workers=" << *metadata.completion_worker_count;
+        }
+        if (metadata.pending_request_queue_capacity.has_value()) {
+            std::cout << ", pending request queue=" << *metadata.pending_request_queue_capacity;
+        }
+        if (metadata.pending_completion_queue_capacity.has_value()) {
+            std::cout << ", pending completion queue=" << *metadata.pending_completion_queue_capacity;
+        }
+        if (metadata.max_outstanding_admitted_inferences.has_value()) {
+            std::cout << ", max outstanding admitted inferences="
+                      << *metadata.max_outstanding_admitted_inferences;
+        }
+        if (metadata.max_concurrent_http_exchanges.has_value()) {
+            std::cout << ", max concurrent HTTP exchanges=" << *metadata.max_concurrent_http_exchanges;
+        }
+        if (metadata.max_outstanding_generator_requests.has_value()) {
+            std::cout << ", max outstanding generator requests="
+                      << *metadata.max_outstanding_generator_requests;
+        }
+        std::cout << '\n';
+        std::cout << "scheduled arrivals: " << records.size() << " total, "
+                  << performance.scheduled_requests << " measured; dispatched/callback starts: "
+                  << performance.callbacks_started
+                  << "; socket-send attempts: " << performance.socket_send_attempts
+                  << "; HTTP admissions (202): " << performance.successful_http_acknowledgements << '\n';
+        std::cout << "HTTP transport counts: polling GET requests=" << performance.total_polling_requests
+                  << "; established TCP connections=" << performance.total_tcp_connections
+                  << "; per admitted inference polls=";
+        if (performance.polling_requests_per_admitted_inference.has_value()) {
+            std::cout << *performance.polling_requests_per_admitted_inference;
+        } else {
+            std::cout << "n/a";
+        }
+        std::cout << "; connections=";
+        if (performance.tcp_connections_per_admitted_inference.has_value()) {
+            std::cout << *performance.tcp_connections_per_admitted_inference;
+        } else {
+            std::cout << "n/a";
+        }
+        std::cout << '\n';
+        std::cout << "undispatched arrivals: " << performance.failures.undispatched
+                  << "; failed requests: "
+                  << (performance.failures.failed + performance.failures.rejected +
+                      performance.failures.terminal_failures + performance.failures.missing_completion_results)
+                  << '\n';
+        std::cout << "queue saturation: pending requests="
+                  << performance.pending_request_queue_saturations
+                  << " (capacity=" << inferserve::load_generator::kOpenLoopPendingRequestCapacity
+                  << "), pending completions=" << performance.pending_completion_queue_saturations
+                  << " (capacity=" << inferserve::load_generator::kOpenLoopPendingCompletionCapacity << ")\n";
+        if (metadata.client_user_cpu_seconds.has_value() && metadata.client_system_cpu_seconds.has_value() &&
+            metadata.client_cpu_percent_of_one_core.has_value()) {
+            std::cout << "client CPU: user=" << *metadata.client_user_cpu_seconds
+                      << " s system=" << *metadata.client_system_cpu_seconds
+                      << " s total=" << *metadata.client_cpu_percent_of_one_core
+                      << "% of one core\n";
+        } else {
+            std::cout << "client CPU: unavailable\n";
+        }
+        print_latency_summary("scheduled-to-callback-start lag", performance.callback_start_lag_ms);
+        print_latency_summary("scheduled-to-socket-send lag", performance.socket_send_lag_ms);
         if (performance.latency_ms.has_value()) {
             std::cout << "request latency from scheduled arrival (ms): p50=" << performance.latency_ms->p50_ms
                       << " p95=" << performance.latency_ms->p95_ms << " p99=" << performance.latency_ms->p99_ms

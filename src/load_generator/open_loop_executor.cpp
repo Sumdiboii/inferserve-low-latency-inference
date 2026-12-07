@@ -13,8 +13,6 @@
 namespace inferserve::load_generator {
 namespace {
 
-constexpr std::size_t kPendingRequestCapacity = 1024;
-
 struct ScheduledRequest {
     std::size_t index;
     double scheduled_seconds;
@@ -98,7 +96,7 @@ std::vector<RequestTimestamps> execute_open_loop_with_results(
             bool queued = false;
             {
                 std::lock_guard lock(queue_mutex);
-                if (pending_requests.size() < kPendingRequestCapacity) {
+                if (pending_requests.size() < kOpenLoopPendingRequestCapacity) {
                     pending_requests.push_back({index, scheduled_seconds, scheduled_arrival});
                     queued = true;
                 }
@@ -110,6 +108,7 @@ std::vector<RequestTimestamps> execute_open_loop_with_results(
                 records[index] = RequestTimestamps{
                     index, schedule_start, scheduled_arrival, dispatch_attempt, dispatch_attempt,
                     RequestResult{false, 0, "request not dispatched: pending queue is full", false}};
+                records[index].pending_request_queue_saturated = true;
             }
         }
     } catch (...) {
@@ -165,6 +164,7 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
         ScheduledRequest request;
         Clock::time_point actual_send;
         RequestSubmission submission;
+        bool completion_queue_saturated = false;
     };
     std::deque<CompletionTask> pending_completions;
     std::mutex queue_mutex;
@@ -197,18 +197,23 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
                 RequestSubmission submission = submit_request(request.index, request.scheduled_seconds);
                 if (submission.await_completion) {
                     std::unique_lock lock(queue_mutex);
+                    const bool queue_was_full = pending_completions.size() >= kOpenLoopPendingCompletionCapacity;
                     completion_space_available.wait(lock, [&] {
-                        return pending_completions.size() < kPendingRequestCapacity;
+                        return pending_completions.size() < kOpenLoopPendingCompletionCapacity;
                     });
                     pending_completions.push_back(
-                        CompletionTask{request, actual_send, std::move(submission)});
+                        CompletionTask{request, actual_send, std::move(submission), queue_was_full});
                     lock.unlock();
                     completion_available.notify_one();
                 } else {
                     const auto completion = Clock::now();
+                    if (submission.metrics) {
+                        submission.result.polling_request_count = submission.metrics->polling_requests;
+                        submission.result.tcp_connection_count = submission.metrics->tcp_connections;
+                    }
                     records[request.index] = RequestTimestamps{
                         request.index, schedule_start, request.scheduled_arrival, actual_send, completion,
-                        std::move(submission.result)};
+                        std::move(submission.result), submission.socket_send};
                 }
             } catch (...) {
                 callback_errors[request.index] = std::current_exception();
@@ -251,10 +256,16 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
                 callback_errors[task.request.index] = std::current_exception();
                 result = RequestResult{false, 0, "request completion callback failed"};
             }
+            result.http_acknowledged =
+                result.http_acknowledged || task.submission.result.http_acknowledged;
+            if (task.submission.metrics) {
+                result.polling_request_count = task.submission.metrics->polling_requests;
+                result.tcp_connection_count = task.submission.metrics->tcp_connections;
+            }
             const auto completion = Clock::now();
             records[task.request.index] = RequestTimestamps{
                 task.request.index, schedule_start, task.request.scheduled_arrival, task.actual_send, completion,
-                std::move(result)};
+                std::move(result), task.submission.socket_send, false, task.completion_queue_saturated};
         }
     };
 
@@ -309,7 +320,7 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
             bool queued = false;
             {
                 std::lock_guard lock(queue_mutex);
-                if (pending_requests.size() < kPendingRequestCapacity) {
+                if (pending_requests.size() < kOpenLoopPendingRequestCapacity) {
                     pending_requests.push_back({index, scheduled_seconds, scheduled_arrival});
                     queued = true;
                 }
@@ -321,6 +332,7 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
                 records[index] = RequestTimestamps{
                     index, schedule_start, scheduled_arrival, dispatch_attempt, dispatch_attempt,
                     RequestResult{false, 0, "request not dispatched: pending queue is full", false}};
+                records[index].pending_request_queue_saturated = true;
             }
         }
     } catch (...) {

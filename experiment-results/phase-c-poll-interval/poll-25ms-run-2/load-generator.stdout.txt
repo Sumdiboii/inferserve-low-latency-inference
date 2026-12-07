@@ -1,0 +1,615 @@
+request 20 HTTP 200
+request 21 HTTP 200
+request 22 HTTP 200
+request 23 HTTP 200
+request 24 HTTP 200
+request 25 HTTP 200
+request 26 HTTP 200
+request 27 HTTP 200
+request 28 HTTP 200
+request 29 HTTP 200
+request 30 HTTP 200
+request 31 HTTP 200
+request 32 HTTP 200
+request 33 HTTP 200
+request 34 HTTP 200
+request 35 HTTP 200
+request 36 HTTP 200
+request 37 HTTP 200
+request 38 HTTP 200
+request 39 HTTP 200
+request 40 HTTP 200
+request 41 HTTP 200
+request 42 HTTP 200
+request 43 HTTP 200
+request 44 HTTP 200
+request 45 HTTP 200
+request 46 HTTP 200
+request 47 HTTP 200
+request 48 HTTP 200
+request 49 HTTP 200
+request 50 HTTP 200
+request 51 HTTP 200
+request 52 HTTP 200
+request 53 HTTP 200
+request 54 HTTP 200
+request 55 HTTP 200
+request 56 HTTP 200
+request 57 HTTP 200
+request 58 HTTP 200
+request 59 HTTP 200
+request 60 HTTP 200
+request 61 HTTP 200
+request 62 HTTP 200
+request 63 HTTP 200
+request 64 HTTP 200
+request 65 HTTP 200
+request 66 HTTP 200
+request 67 HTTP 200
+request 68 HTTP 200
+request 69 HTTP 200
+request 70 HTTP 200
+request 71 HTTP 200
+request 72 HTTP 200
+request 73 HTTP 200
+request 74 HTTP 200
+request 75 HTTP 200
+request 76 HTTP 200
+request 77 HTTP 200
+request 78 HTTP 200
+request 79 HTTP 200
+request 80 HTTP 200
+request 81 HTTP 200
+request 82 HTTP 200
+request 83 HTTP 200
+request 84 HTTP 200
+request 85 HTTP 200
+request 86 HTTP 200
+request 87 HTTP 200
+request 88 HTTP 200
+request 89 HTTP 200
+request 90 HTTP 200
+request 91 HTTP 200
+request 92 HTTP 200
+request 93 HTTP 200
+request 94 HTTP 200
+request 95 HTTP 200
+request 96 HTTP 200
+request 97 HTTP 200
+request 98 HTTP 200
+request 99 HTTP 200
+request 100 HTTP 200
+request 101 HTTP 200
+request 102 HTTP 200
+request 103 HTTP 200
+request 104 HTTP 200
+request 105 HTTP 200
+request 106 HTTP 200
+request 107 HTTP 200
+request 108 HTTP 200
+request 109 HTTP 200
+request 110 HTTP 200
+request 111 HTTP 200
+request 112 HTTP 200
+request 113 HTTP 200
+request 114 HTTP 200
+request 115 HTTP 200
+request 116 HTTP 200
+request 117 HTTP 200
+request 118 HTTP 200
+request 119 HTTP 200
+request 120 HTTP 200
+request 121 HTTP 200
+request 122 HTTP 200
+request 123 HTTP 200
+request 124 HTTP 200
+request 125 HTTP 200
+request 126 HTTP 200
+request 127 HTTP 200
+request 128 HTTP 200
+request 129 HTTP 200
+request 130 HTTP 200
+request 131 HTTP 200
+request 132 HTTP 200
+request 133 HTTP 200
+request 134 HTTP 200
+request 135 HTTP 200
+request 136 HTTP 200
+request 137 HTTP 200
+request 138 HTTP 200
+request 139 HTTP 200
+request 140 HTTP 200
+request 141 HTTP 200
+request 142 HTTP 200
+request 143 HTTP 200
+request 144 HTTP 200
+request 145 HTTP 200
+request 146 HTTP 200
+request 147 HTTP 200
+request 148 HTTP 200
+request 149 HTTP 200
+request 150 HTTP 200
+request 151 HTTP 200
+request 152 HTTP 200
+request 153 HTTP 200
+request 154 HTTP 200
+request 155 HTTP 200
+request 156 HTTP 200
+request 157 HTTP 200
+request 158 HTTP 200
+request 159 HTTP 200
+request 160 HTTP 200
+request 161 HTTP 200
+request 162 HTTP 200
+request 163 HTTP 200
+request 164 HTTP 200
+request 165 HTTP 200
+request 166 HTTP 200
+request 167 HTTP 200
+request 168 HTTP 200
+request 169 HTTP 200
+request 170 HTTP 200
+request 171 HTTP 200
+request 172 HTTP 200
+request 173 HTTP 200
+request 174 HTTP 200
+request 175 HTTP 200
+request 176 HTTP 200
+request 177 HTTP 200
+request 178 HTTP 200
+request 179 HTTP 200
+request 180 HTTP 200
+request 181 HTTP 200
+request 182 HTTP 200
+request 183 HTTP 200
+request 184 HTTP 200
+request 185 HTTP 200
+request 186 HTTP 200
+request 187 HTTP 200
+request 188 HTTP 200
+request 189 HTTP 200
+request 190 HTTP 200
+request 191 HTTP 200
+request 192 HTTP 200
+request 193 HTTP 200
+request 194 HTTP 200
+request 195 HTTP 200
+request 196 HTTP 200
+request 197 HTTP 200
+request 198 HTTP 200
+request 199 HTTP 200
+request 200 HTTP 200
+request 201 HTTP 200
+request 202 HTTP 200
+request 203 HTTP 200
+request 204 HTTP 200
+request 205 HTTP 200
+request 206 HTTP 200
+request 207 HTTP 200
+request 208 HTTP 200
+request 209 HTTP 200
+request 210 HTTP 200
+request 211 HTTP 200
+request 212 HTTP 200
+request 213 HTTP 200
+request 214 HTTP 200
+request 215 HTTP 200
+request 216 HTTP 200
+request 217 HTTP 200
+request 218 HTTP 200
+request 219 HTTP 200
+request 220 HTTP 200
+request 221 HTTP 200
+request 222 HTTP 200
+request 223 HTTP 200
+request 224 HTTP 200
+request 225 HTTP 200
+request 226 HTTP 200
+request 227 HTTP 200
+request 228 HTTP 200
+request 229 HTTP 200
+request 230 HTTP 200
+request 231 HTTP 200
+request 232 HTTP 200
+request 233 HTTP 200
+request 234 HTTP 200
+request 235 HTTP 200
+request 236 HTTP 200
+request 237 HTTP 200
+request 238 HTTP 200
+request 239 HTTP 200
+request 240 HTTP 200
+request 241 HTTP 200
+request 242 HTTP 200
+request 243 HTTP 200
+request 244 HTTP 200
+request 245 HTTP 200
+request 246 HTTP 200
+request 247 HTTP 200
+request 248 HTTP 200
+request 249 HTTP 200
+request 250 HTTP 200
+request 251 HTTP 200
+request 252 HTTP 200
+request 253 HTTP 200
+request 254 HTTP 200
+request 255 HTTP 200
+request 256 HTTP 200
+request 257 HTTP 200
+request 258 HTTP 200
+request 259 HTTP 200
+request 260 HTTP 200
+request 261 HTTP 200
+request 262 HTTP 200
+request 263 HTTP 200
+request 264 HTTP 200
+request 265 HTTP 200
+request 266 HTTP 200
+request 267 HTTP 200
+request 268 HTTP 200
+request 269 HTTP 200
+request 270 HTTP 200
+request 271 HTTP 200
+request 272 HTTP 200
+request 273 HTTP 200
+request 274 HTTP 200
+request 275 HTTP 200
+request 276 HTTP 200
+request 277 HTTP 200
+request 278 HTTP 200
+request 279 HTTP 200
+request 280 HTTP 200
+request 281 HTTP 200
+request 282 HTTP 200
+request 283 HTTP 200
+request 284 HTTP 200
+request 285 HTTP 200
+request 286 HTTP 200
+request 287 HTTP 200
+request 288 HTTP 200
+request 289 HTTP 200
+request 290 HTTP 200
+request 291 HTTP 200
+request 292 HTTP 200
+request 293 HTTP 200
+request 294 HTTP 200
+request 295 HTTP 200
+request 296 HTTP 200
+request 297 HTTP 200
+request 298 HTTP 200
+request 299 HTTP 200
+request 300 HTTP 200
+request 301 HTTP 200
+request 302 HTTP 200
+request 303 HTTP 200
+request 304 HTTP 200
+request 305 HTTP 200
+request 306 HTTP 200
+request 307 HTTP 200
+request 308 HTTP 200
+request 309 HTTP 200
+request 310 HTTP 200
+request 311 HTTP 200
+request 312 HTTP 200
+request 313 HTTP 200
+request 314 HTTP 200
+request 315 HTTP 200
+request 316 HTTP 200
+request 317 HTTP 200
+request 318 HTTP 200
+request 319 HTTP 200
+request 20 dispatch lag: 0.233 ms
+request 21 dispatch lag: 0.136 ms
+request 22 dispatch lag: 0.318 ms
+request 23 dispatch lag: 0.184 ms
+request 24 dispatch lag: 0.224 ms
+request 25 dispatch lag: 0.229 ms
+request 26 dispatch lag: 0.226 ms
+request 27 dispatch lag: 0.092 ms
+request 28 dispatch lag: 0.159 ms
+request 29 dispatch lag: 0.176 ms
+request 30 dispatch lag: 0.109 ms
+request 31 dispatch lag: 0.078 ms
+request 32 dispatch lag: 0.293 ms
+request 33 dispatch lag: 0.283 ms
+request 34 dispatch lag: 0.247 ms
+request 35 dispatch lag: 0.257 ms
+request 36 dispatch lag: 0.244 ms
+request 37 dispatch lag: 0.275 ms
+request 38 dispatch lag: 0.144 ms
+request 39 dispatch lag: 0.270 ms
+request 40 dispatch lag: 0.271 ms
+request 41 dispatch lag: 0.147 ms
+request 42 dispatch lag: 0.234 ms
+request 43 dispatch lag: 0.157 ms
+request 44 dispatch lag: 0.166 ms
+request 45 dispatch lag: 0.132 ms
+request 46 dispatch lag: 0.128 ms
+request 47 dispatch lag: 0.201 ms
+request 48 dispatch lag: 0.140 ms
+request 49 dispatch lag: 0.219 ms
+request 50 dispatch lag: 0.198 ms
+request 51 dispatch lag: 0.275 ms
+request 52 dispatch lag: 0.135 ms
+request 53 dispatch lag: 0.103 ms
+request 54 dispatch lag: 0.107 ms
+request 55 dispatch lag: 0.172 ms
+request 56 dispatch lag: 0.175 ms
+request 57 dispatch lag: 0.350 ms
+request 58 dispatch lag: 0.192 ms
+request 59 dispatch lag: 0.212 ms
+request 60 dispatch lag: 0.150 ms
+request 61 dispatch lag: 0.142 ms
+request 62 dispatch lag: 0.189 ms
+request 63 dispatch lag: 0.082 ms
+request 64 dispatch lag: 0.144 ms
+request 65 dispatch lag: 0.153 ms
+request 66 dispatch lag: 0.109 ms
+request 67 dispatch lag: 0.264 ms
+request 68 dispatch lag: 0.185 ms
+request 69 dispatch lag: 0.159 ms
+request 70 dispatch lag: 0.203 ms
+request 71 dispatch lag: 0.236 ms
+request 72 dispatch lag: 0.207 ms
+request 73 dispatch lag: 0.244 ms
+request 74 dispatch lag: 0.341 ms
+request 75 dispatch lag: 0.259 ms
+request 76 dispatch lag: 0.210 ms
+request 77 dispatch lag: 0.151 ms
+request 78 dispatch lag: 0.240 ms
+request 79 dispatch lag: 0.187 ms
+request 80 dispatch lag: 0.164 ms
+request 81 dispatch lag: 0.099 ms
+request 82 dispatch lag: 0.399 ms
+request 83 dispatch lag: 0.277 ms
+request 84 dispatch lag: 0.187 ms
+request 85 dispatch lag: 0.174 ms
+request 86 dispatch lag: 0.236 ms
+request 87 dispatch lag: 0.315 ms
+request 88 dispatch lag: 0.170 ms
+request 89 dispatch lag: 0.205 ms
+request 90 dispatch lag: 0.093 ms
+request 91 dispatch lag: 0.087 ms
+request 92 dispatch lag: 0.375 ms
+request 93 dispatch lag: 0.292 ms
+request 94 dispatch lag: 0.333 ms
+request 95 dispatch lag: 0.152 ms
+request 96 dispatch lag: 0.144 ms
+request 97 dispatch lag: 0.345 ms
+request 98 dispatch lag: 0.167 ms
+request 99 dispatch lag: 0.256 ms
+request 100 dispatch lag: 0.154 ms
+request 101 dispatch lag: 0.278 ms
+request 102 dispatch lag: 0.221 ms
+request 103 dispatch lag: 0.267 ms
+request 104 dispatch lag: 0.260 ms
+request 105 dispatch lag: 0.140 ms
+request 106 dispatch lag: 0.098 ms
+request 107 dispatch lag: 0.228 ms
+request 108 dispatch lag: 0.217 ms
+request 109 dispatch lag: 0.186 ms
+request 110 dispatch lag: 0.167 ms
+request 111 dispatch lag: 0.134 ms
+request 112 dispatch lag: 0.244 ms
+request 113 dispatch lag: 0.136 ms
+request 114 dispatch lag: 0.405 ms
+request 115 dispatch lag: 0.242 ms
+request 116 dispatch lag: 0.151 ms
+request 117 dispatch lag: 0.124 ms
+request 118 dispatch lag: 0.142 ms
+request 119 dispatch lag: 0.171 ms
+request 120 dispatch lag: 0.135 ms
+request 121 dispatch lag: 0.182 ms
+request 122 dispatch lag: 0.308 ms
+request 123 dispatch lag: 0.194 ms
+request 124 dispatch lag: 0.161 ms
+request 125 dispatch lag: 0.230 ms
+request 126 dispatch lag: 0.272 ms
+request 127 dispatch lag: 0.456 ms
+request 128 dispatch lag: 0.193 ms
+request 129 dispatch lag: 0.169 ms
+request 130 dispatch lag: 0.133 ms
+request 131 dispatch lag: 0.196 ms
+request 132 dispatch lag: 0.423 ms
+request 133 dispatch lag: 0.248 ms
+request 134 dispatch lag: 0.193 ms
+request 135 dispatch lag: 0.169 ms
+request 136 dispatch lag: 0.162 ms
+request 137 dispatch lag: 0.224 ms
+request 138 dispatch lag: 0.141 ms
+request 139 dispatch lag: 0.267 ms
+request 140 dispatch lag: 0.189 ms
+request 141 dispatch lag: 0.156 ms
+request 142 dispatch lag: 0.182 ms
+request 143 dispatch lag: 0.110 ms
+request 144 dispatch lag: 0.241 ms
+request 145 dispatch lag: 0.155 ms
+request 146 dispatch lag: 0.257 ms
+request 147 dispatch lag: 0.276 ms
+request 148 dispatch lag: 0.223 ms
+request 149 dispatch lag: 0.211 ms
+request 150 dispatch lag: 0.292 ms
+request 151 dispatch lag: 0.196 ms
+request 152 dispatch lag: 0.225 ms
+request 153 dispatch lag: 0.223 ms
+request 154 dispatch lag: 0.166 ms
+request 155 dispatch lag: 0.101 ms
+request 156 dispatch lag: 0.156 ms
+request 157 dispatch lag: 0.199 ms
+request 158 dispatch lag: 0.163 ms
+request 159 dispatch lag: 0.147 ms
+request 160 dispatch lag: 0.176 ms
+request 161 dispatch lag: 0.284 ms
+request 162 dispatch lag: 0.225 ms
+request 163 dispatch lag: 0.461 ms
+request 164 dispatch lag: 0.435 ms
+request 165 dispatch lag: 0.181 ms
+request 166 dispatch lag: 0.097 ms
+request 167 dispatch lag: 0.247 ms
+request 168 dispatch lag: 0.214 ms
+request 169 dispatch lag: 0.220 ms
+request 170 dispatch lag: 0.148 ms
+request 171 dispatch lag: 0.154 ms
+request 172 dispatch lag: 0.351 ms
+request 173 dispatch lag: 0.235 ms
+request 174 dispatch lag: 0.208 ms
+request 175 dispatch lag: 0.141 ms
+request 176 dispatch lag: 0.194 ms
+request 177 dispatch lag: 0.178 ms
+request 178 dispatch lag: 0.183 ms
+request 179 dispatch lag: 0.347 ms
+request 180 dispatch lag: 0.187 ms
+request 181 dispatch lag: 0.155 ms
+request 182 dispatch lag: 0.144 ms
+request 183 dispatch lag: 0.121 ms
+request 184 dispatch lag: 0.174 ms
+request 185 dispatch lag: 0.199 ms
+request 186 dispatch lag: 0.140 ms
+request 187 dispatch lag: 0.149 ms
+request 188 dispatch lag: 0.151 ms
+request 189 dispatch lag: 0.172 ms
+request 190 dispatch lag: 0.195 ms
+request 191 dispatch lag: 0.157 ms
+request 192 dispatch lag: 0.133 ms
+request 193 dispatch lag: 0.158 ms
+request 194 dispatch lag: 0.159 ms
+request 195 dispatch lag: 0.154 ms
+request 196 dispatch lag: 0.141 ms
+request 197 dispatch lag: 0.227 ms
+request 198 dispatch lag: 0.138 ms
+request 199 dispatch lag: 0.176 ms
+request 200 dispatch lag: 0.158 ms
+request 201 dispatch lag: 0.215 ms
+request 202 dispatch lag: 0.185 ms
+request 203 dispatch lag: 0.147 ms
+request 204 dispatch lag: 0.136 ms
+request 205 dispatch lag: 0.149 ms
+request 206 dispatch lag: 0.207 ms
+request 207 dispatch lag: 0.157 ms
+request 208 dispatch lag: 0.198 ms
+request 209 dispatch lag: 0.231 ms
+request 210 dispatch lag: 0.176 ms
+request 211 dispatch lag: 0.148 ms
+request 212 dispatch lag: 0.305 ms
+request 213 dispatch lag: 0.158 ms
+request 214 dispatch lag: 0.183 ms
+request 215 dispatch lag: 0.148 ms
+request 216 dispatch lag: 0.150 ms
+request 217 dispatch lag: 0.176 ms
+request 218 dispatch lag: 0.239 ms
+request 219 dispatch lag: 0.331 ms
+request 220 dispatch lag: 0.158 ms
+request 221 dispatch lag: 0.162 ms
+request 222 dispatch lag: 0.168 ms
+request 223 dispatch lag: 0.092 ms
+request 224 dispatch lag: 0.329 ms
+request 225 dispatch lag: 0.167 ms
+request 226 dispatch lag: 0.311 ms
+request 227 dispatch lag: 0.236 ms
+request 228 dispatch lag: 0.164 ms
+request 229 dispatch lag: 0.306 ms
+request 230 dispatch lag: 0.287 ms
+request 231 dispatch lag: 0.204 ms
+request 232 dispatch lag: 0.132 ms
+request 233 dispatch lag: 0.138 ms
+request 234 dispatch lag: 0.184 ms
+request 235 dispatch lag: 0.148 ms
+request 236 dispatch lag: 0.233 ms
+request 237 dispatch lag: 0.271 ms
+request 238 dispatch lag: 0.133 ms
+request 239 dispatch lag: 0.234 ms
+request 240 dispatch lag: 0.158 ms
+request 241 dispatch lag: 0.153 ms
+request 242 dispatch lag: 0.385 ms
+request 243 dispatch lag: 0.195 ms
+request 244 dispatch lag: 0.189 ms
+request 245 dispatch lag: 0.150 ms
+request 246 dispatch lag: 0.193 ms
+request 247 dispatch lag: 0.461 ms
+request 248 dispatch lag: 0.282 ms
+request 249 dispatch lag: 0.181 ms
+request 250 dispatch lag: 0.144 ms
+request 251 dispatch lag: 0.249 ms
+request 252 dispatch lag: 0.177 ms
+request 253 dispatch lag: 0.206 ms
+request 254 dispatch lag: 0.256 ms
+request 255 dispatch lag: 0.190 ms
+request 256 dispatch lag: 0.243 ms
+request 257 dispatch lag: 0.303 ms
+request 258 dispatch lag: 0.207 ms
+request 259 dispatch lag: 0.204 ms
+request 260 dispatch lag: 0.155 ms
+request 261 dispatch lag: 0.204 ms
+request 262 dispatch lag: 0.422 ms
+request 263 dispatch lag: 0.357 ms
+request 264 dispatch lag: 0.165 ms
+request 265 dispatch lag: 0.238 ms
+request 266 dispatch lag: 0.238 ms
+request 267 dispatch lag: 0.315 ms
+request 268 dispatch lag: 0.258 ms
+request 269 dispatch lag: 0.262 ms
+request 270 dispatch lag: 0.279 ms
+request 271 dispatch lag: 0.236 ms
+request 272 dispatch lag: 0.466 ms
+request 273 dispatch lag: 0.186 ms
+request 274 dispatch lag: 0.352 ms
+request 275 dispatch lag: 0.215 ms
+request 276 dispatch lag: 0.227 ms
+request 277 dispatch lag: 0.236 ms
+request 278 dispatch lag: 0.200 ms
+request 279 dispatch lag: 0.238 ms
+request 280 dispatch lag: 0.374 ms
+request 281 dispatch lag: 0.256 ms
+request 282 dispatch lag: 0.260 ms
+request 283 dispatch lag: 0.276 ms
+request 284 dispatch lag: 0.240 ms
+request 285 dispatch lag: 0.188 ms
+request 286 dispatch lag: 0.182 ms
+request 287 dispatch lag: 0.273 ms
+request 288 dispatch lag: 0.235 ms
+request 289 dispatch lag: 0.238 ms
+request 290 dispatch lag: 0.257 ms
+request 291 dispatch lag: 0.185 ms
+request 292 dispatch lag: 0.237 ms
+request 293 dispatch lag: 0.267 ms
+request 294 dispatch lag: 0.209 ms
+request 295 dispatch lag: 0.220 ms
+request 296 dispatch lag: 0.182 ms
+request 297 dispatch lag: 0.181 ms
+request 298 dispatch lag: 0.155 ms
+request 299 dispatch lag: 0.240 ms
+request 300 dispatch lag: 0.155 ms
+request 301 dispatch lag: 0.162 ms
+request 302 dispatch lag: 0.216 ms
+request 303 dispatch lag: 0.186 ms
+request 304 dispatch lag: 0.255 ms
+request 305 dispatch lag: 0.141 ms
+request 306 dispatch lag: 0.103 ms
+request 307 dispatch lag: 0.182 ms
+request 308 dispatch lag: 0.182 ms
+request 309 dispatch lag: 0.168 ms
+request 310 dispatch lag: 0.152 ms
+request 311 dispatch lag: 0.156 ms
+request 312 dispatch lag: 0.188 ms
+request 313 dispatch lag: 0.144 ms
+request 314 dispatch lag: 0.124 ms
+request 315 dispatch lag: 0.214 ms
+request 316 dispatch lag: 0.214 ms
+request 317 dispatch lag: 0.327 ms
+request 318 dispatch lag: 0.267 ms
+request 319 dispatch lag: 0.145 ms
+dispatch lag statistics (ms): mean=0.208 p50=0.192 p95=0.350
+performance statistics:
+load-generator limits: configured concurrency=16, effective submission/callback workers=16, completion workers=16, pending request queue=1024, pending completion queue=1024, max outstanding admitted inferences=320, max concurrent HTTP exchanges=32, max outstanding generator requests=320
+scheduled arrivals: 320 total, 300 measured; dispatched/callback starts: 300; socket-send attempts: 300; HTTP admissions (202): 300
+HTTP transport counts: polling GET requests=700; established TCP connections=1000; per admitted inference polls=2.333; connections=3.333
+undispatched arrivals: 0; failed requests: 0
+queue saturation: pending requests=0 (capacity=1024), pending completions=0 (capacity=1024)
+client CPU: user=0.043 s system=0.298 s total=10.537% of one core
+scheduled-to-callback-start lag (ms): p50=0.192 p95=0.350 p99=0.456 samples=300
+scheduled-to-socket-send lag (ms): p50=0.359 p95=0.566 p99=0.688 samples=300
+request latency from scheduled arrival (ms): p50=27.168 p95=52.732 p99=53.077 samples=300
+successful goodput (per measured outcome window): 98.916 requests/s
+offered rate (scheduled requests): 100.000 requests/s
+HTTP acknowledgement rate (successful 2xx; 202 means admitted, not inference complete): 98.916 requests/s
+request failures: failed=0 rejected=0 terminal_failures=0 missing_completion_results=0 undispatched=0

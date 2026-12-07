@@ -96,6 +96,9 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
         EXPECT_TRUE(record.result.success) << record.result.error;
         EXPECT_EQ(record.result.http_status, 200);
         EXPECT_TRUE(record.result.http_acknowledged);
+        EXPECT_GT(record.result.polling_request_count, 0);
+        EXPECT_EQ(record.result.tcp_connection_count,
+                  record.result.polling_request_count + 1);
         EXPECT_TRUE(record.result.server_batch_size.has_value());
         EXPECT_TRUE(record.result.server_queue_wait_ns.has_value());
         EXPECT_TRUE(record.result.server_batch_wait_ns.has_value());
@@ -107,9 +110,21 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
     EXPECT_TRUE(closed_records.front().result.success) << closed_records.front().result.error;
     EXPECT_EQ(closed_records.front().result.http_status, 200);
     EXPECT_TRUE(closed_records.front().result.http_acknowledged);
+    EXPECT_GT(closed_records.front().result.polling_request_count, 0);
+    EXPECT_EQ(closed_records.front().result.tcp_connection_count,
+              closed_records.front().result.polling_request_count + 1);
     EXPECT_TRUE(backend_processed_requests);
     EXPECT_LE(closed_records.front().scheduled_arrival, closed_records.front().actual_send);
     EXPECT_LE(closed_records.front().actual_send, closed_records.front().completion);
+}
+
+TEST(HttpTransport, RejectsNonPositiveCompletionPollingInterval)
+{
+    const auto submission = inferserve::load_generator::submit_infer_request(
+        "127.0.0.1", 1, std::chrono::milliseconds::zero());
+
+    EXPECT_FALSE(submission.result.success);
+    EXPECT_NE(submission.result.error.find("polling interval must be positive"), std::string::npos);
 }
 
 TEST(HttpTransport, RecordsTerminalInferenceFailure)

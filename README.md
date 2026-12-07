@@ -373,8 +373,11 @@ confusing admission with completed inference.
 
 - **Open-loop:** fixed-rate arrivals are scheduled independently of earlier
   completions. By default, four load-generator workers start request callbacks;
-  `--concurrency` changes this count. When all workers are busy, callback
-  dispatch can lag the schedule before HTTP transport begins.
+  `--concurrency` changes this count (up to 64). The effective worker count is
+  the smaller of configured concurrency and total request count. HTTP mode uses
+  that many submission workers and completion pollers. Each bounded queue holds
+  at most 1,024 entries; the CLI summary and metadata show queue and in-flight
+  limits for each run.
 - **Closed-loop:** one request is outstanding at a time. The next request is
   scheduled only after the previous request's completion result is observed.
   Its effective offered rate therefore falls when latency rises.
@@ -393,7 +396,12 @@ confusing admission with completed inference.
 | Server stage times | New runs export server admission-queue wait, batch-formation wait, dispatch-queue wait, and backend execution duration in nanoseconds, plus the actual batch size, per request. These are server-measured intervals; they do not include client-side scheduling or HTTP/polling time. |
 | Backend time | The `server_execution_ns` CSV field measures the backend call interval, not the full request latency. The Phase 10 archived CSVs predate this instrumentation and do not contain it. |
 | Successful goodput | Successful dispatched measured requests divided by the interval from the first measured scheduled arrival (or generator start without warmup) through the latest measured request-record timestamp. Failed requests contribute their recorded completion time; undispatched requests contribute their dispatch-attempt time. Undefined for a single arrival or same-time burst; it is not a server-side counter. |
-| Client dispatch lag | `actual_send_ms - scheduled_arrival_ms`. Despite the historical column name, `actual_send_ms` is recorded immediately before the request callback; for HTTP it precedes DNS/connect/send. It measures load-generator dispatch delay, not server queue time or exact wire-send time. |
+| Callback start lag | `callback_start_ms - scheduled_arrival_ms` (also preserved as `actual_send_ms` for compatibility). It measures load-generator callback scheduling delay. |
+| Socket-send lag | `socket_send_ms - scheduled_arrival_ms`, timestamped immediately before the first HTTP POST `send()` syscall. It includes callback delay, DNS, and connect; it records a client send attempt, not server receipt. |
+| Client CPU | User and system CPU seconds plus total CPU as a percentage of one core, reported in run output and metadata when the platform exposes process CPU accounting. |
+| Queue and in-flight limits | HTTP open-loop mode has at most `min(request_count, 1,024 + 2W)` outstanding admitted inferences and `min(request_count, 2W)` active HTTP exchanges, where `W = min(concurrency, request_count)`. Total executor work is at most `min(request_count, 2,048 + 2W)`. Simulated open-loop work is bounded by `min(request_count, 1,024 + W)`; closed-loop has at most one outstanding request. The output and metadata report the effective limits and both queue capacities. |
+| Queue saturation | Per-run counts for arrivals dropped by the bounded request queue and submissions that waited for space in the bounded completion queue. |
+| Polling and connections | Per-request CSV counts of fully sent completion GET requests and established TCP connections, plus run totals and averages per HTTP 202 admission. A failed connection does not count as established; a GET not fully sent does not count as a poll request. |
 | Success | A request whose completion result reports successful inference. HTTP 202 alone means admission. |
 | Rejection/failure | HTTP rejection, terminal failure, or other unsuccessful result recorded separately from successful throughput. |
 | Undispatched | A request never sent by the load generator, for example because its pending client queue was full. |
@@ -613,6 +621,48 @@ attributed to server batching alone. This is a local three-repetition
 comparison, not a general performance or capacity claim. Methodology, stage
 timings, configuration, metadata, and raw CSVs:
 [`phase-11-batching-comparison/RESULTS.md`](experiment-results/phase-11-batching-comparison/RESULTS.md).
+
+### Phase C.1 — independent load-generator calibration
+
+The Release load generator was measured against a minimal local HTTP endpoint
+that acknowledges each request and immediately reports successful completion,
+without InferServe's inference pipeline. At 250 and 500 requests/sec, all three
+repetitions maintained the schedule and completed all 2,000 measured requests
+without failures or undispatched arrivals. At 1,000 requests/sec, all requests
+completed, but the Python endpoint harness approached one logical CPU. At
+2,000 requests/sec callback starts fell behind schedule, and at 4,000 the
+generator's pending-request queue filled. The endpoint harness itself exceeded
+one logical CPU at those higher rates, so these results do not isolate a
+maximum load-generator rate or establish server capacity. Method, per-rate
+metrics, and raw artifacts are in
+[`phase-c-load-generator-baseline/RESULTS.md`](experiment-results/phase-c-load-generator-baseline/RESULTS.md).
+
+### Phase C.6 — completion polling interval
+
+The HTTP load generator accepts `--poll-interval-ms <N>` and keeps 10 ms as
+the default. A three-repetition synthetic-server comparison at 100 scheduled
+arrivals/sec found that 1 ms reduced median latency slightly but raised server
+CPU from 6.22% to 18.35% of one core and polling from 3.00 to 15.61 requests
+per inference relative to 10 ms. At 25 and 50 ms, server CPU and polling fell
+further, while client-observed latency increased. No measured requests failed
+or went undispatched. These local synthetic-backend results support retaining
+10 ms as a balanced default; they do not establish ONNX performance or server
+capacity. Method, full per-run data, and reproduction instructions are in
+[`phase-c-poll-interval/RESULTS.md`](experiment-results/phase-c-poll-interval/RESULTS.md).
+
+### Phase C.7 — capacity-claim evidence
+
+Higher target rates are reported as offered load, not server capacity, unless
+the open-loop schedule was maintained, every failure and undispatched request
+was recorded, and client-side evidence rules out the generator as the limit.
+That evidence includes callback and socket-send lag, client CPU, queue
+saturation, and independent generator calibration at comparable rates. The
+current calibration supports a clean baseline through 500 requests/sec, but
+does not isolate the generator or endpoint at higher rates; existing in-server
+sweeps also do not establish a stable throughput plateau. Therefore, none of
+the current results is presented as an InferServe capacity figure. The
+reporting rule and supporting evidence are documented in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Consolidated interpretation
 
@@ -843,8 +893,9 @@ claims about production performance or superiority over other serving systems.
   clears the in-memory completion registry.
 - HTTP connection setup/teardown and completion polling contribute to latency.
 - Dispatch lag measures client callback-dispatch delay. In current CSVs,
-  `actual_send_ms` is callback start immediately before HTTP transport, not an
-  actual socket-send timestamp.
+  `actual_send_ms` remains the compatibility alias for callback start.
+  `socket_send_ms` records the first POST send syscall attempt after DNS and
+  connect; it does not prove the server received the request.
 - Phase 10.3 observed higher latency/dispatch-lag variability at high rates but
   did not establish a clear throughput plateau or definitive saturation point.
 - Phase 10.4 is a mechanism-level coordinated-omission comparison, not a

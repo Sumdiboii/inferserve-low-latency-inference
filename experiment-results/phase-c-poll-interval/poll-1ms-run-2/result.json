@@ -1,0 +1,40 @@
+{
+  "name": "poll-1ms-run-2",
+  "poll_interval_ms": 1,
+  "repetition": 2,
+  "target_rate_per_second": 100,
+  "requests_including_warmup": 320,
+  "warmup_requests": 20,
+  "load_generator_concurrency": 16,
+  "server_worker_count": 1,
+  "max_batch_size": 8,
+  "max_batch_delay_ms": 25,
+  "wall_duration_seconds": 3.2151570208370686,
+  "server_cpu_seconds": 0.59,
+  "server_cpu_percent_of_one_core": 18.35058120571645,
+  "client_cpu_percent_of_one_core": 32.917,
+  "load_generator_exit_code": 0,
+  "csv": "poll-1ms-run-2/requests.csv",
+  "metrics": {
+    "scheduled_arrivals": 300,
+    "dispatched": 300,
+    "successes": 300,
+    "failures": 0,
+    "undispatched": 0,
+    "dispatch_lag_ms_p95": 0.244,
+    "polling_requests": 4690,
+    "tcp_connections": 4990,
+    "scheduled_to_completion_latency_ms": {
+      "p50": 20.279999999999973,
+      "p95": 30.615999999999985,
+      "p99": 30.961000000000013
+    },
+    "server_stage_totals_ms": {
+      "queue_wait": 10.603506,
+      "batch_wait": 4511.053719,
+      "dispatch_wait": 14.057615,
+      "execution": 1225.568174
+    },
+    "warmup_rows": 20
+  }
+}

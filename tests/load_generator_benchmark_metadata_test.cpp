@@ -25,6 +25,13 @@ TEST(BenchmarkMetadata, WritesRunConfigurationAndExplicitUnavailableValues)
     metadata.http_host = "localhost";
     metadata.http_port = 8080;
     metadata.concurrency = 4;
+    metadata.effective_worker_count = 4;
+    metadata.completion_worker_count = 4;
+    metadata.pending_request_queue_capacity = 256;
+    metadata.pending_completion_queue_capacity = 128;
+    metadata.max_outstanding_admitted_inferences = 136;
+    metadata.max_concurrent_http_exchanges = 8;
+    metadata.max_outstanding_generator_requests = 392;
     metadata.completion_polling_interval_ms = 10;
     metadata.cpu_architecture = "x86_64";
     metadata.cpu_model = "Test CPU";
@@ -50,6 +57,13 @@ TEST(BenchmarkMetadata, WritesRunConfigurationAndExplicitUnavailableValues)
     EXPECT_NE(json.find("\"http_host\": \"localhost\""), std::string::npos);
     EXPECT_NE(json.find("\"http_port\": 8080"), std::string::npos);
     EXPECT_NE(json.find("\"concurrency\": 4"), std::string::npos);
+    EXPECT_NE(json.find("\"effective_worker_count\": 4"), std::string::npos);
+    EXPECT_NE(json.find("\"completion_worker_count\": 4"), std::string::npos);
+    EXPECT_NE(json.find("\"pending_request_queue_capacity\": 256"), std::string::npos);
+    EXPECT_NE(json.find("\"pending_completion_queue_capacity\": 128"), std::string::npos);
+    EXPECT_NE(json.find("\"max_outstanding_admitted_inferences\": 136"), std::string::npos);
+    EXPECT_NE(json.find("\"max_concurrent_http_exchanges\": 8"), std::string::npos);
+    EXPECT_NE(json.find("\"max_outstanding_generator_requests\": 392"), std::string::npos);
     EXPECT_NE(json.find("\"completion_polling_interval_ms\": 10"), std::string::npos);
     EXPECT_NE(json.find("\"cpu_architecture\": \"x86_64\""), std::string::npos);
     EXPECT_NE(json.find("\"cpu_model\": \"Test CPU\""), std::string::npos);

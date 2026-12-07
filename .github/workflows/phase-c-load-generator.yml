@@ -1,0 +1,56 @@
+name: Phase C Load Generator
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Calibration and experiment tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python tests
+        run: python -m unittest tests/test_calibrate_load_generator.py tests/test_run_experiment.py tests/test_plot_benchmark_results.py tests/test_compare_poll_intervals.py
+
+  load-generator-tests:
+    name: Load generator C++ tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install --yes build-essential cmake ninja-build python3
+      - name: Configure
+        run: cmake -S . -B build/phase-c -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DINFERSERVE_BUILD_SERVER=OFF
+      - name: Build
+        run: cmake --build build/phase-c --parallel 2
+      - name: Run CTest
+        run: ctest --test-dir build/phase-c --output-on-failure
+
+  load-generator-tsan:
+    name: Load generator ThreadSanitizer tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install --yes build-essential cmake ninja-build python3
+      - name: Configure ThreadSanitizer build
+        run: cmake -S . -B build/phase-c-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DINFERSERVE_BUILD_SERVER=OFF -DINFERSERVE_ENABLE_TSAN=ON
+      - name: Build
+        run: cmake --build build/phase-c-tsan --parallel 2
+      - name: Run concurrency and load-generator tests
+        run: ctest --test-dir build/phase-c-tsan --output-on-failure -L load-generator
+      - name: Upload CTest logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-c-tsan-ctest-logs
+          path: build/phase-c-tsan/Testing/Temporary/

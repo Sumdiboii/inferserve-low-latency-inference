@@ -104,6 +104,29 @@ TEST(PerformanceStatistics, SeparatesOfferedThroughputAcknowledgementAndFailureR
     EXPECT_NEAR(*statistics.http_acknowledgements_per_second, 1.0 / 3.1, 1e-9);
 }
 
+TEST(PerformanceStatistics, CountsPollingRequestsAndConnectionsPerAcknowledgedInference)
+{
+    const auto origin = std::chrono::steady_clock::time_point{};
+    RequestResult admitted{true, 200, {}, true, false, true};
+    admitted.polling_request_count = 3;
+    admitted.tcp_connection_count = 4;
+    RequestResult rejected{false, 503, "rejected"};
+    rejected.polling_request_count = 2;
+    rejected.tcp_connection_count = 2;
+
+    const PerformanceStatistics statistics = calculate_performance_statistics({
+        record(0, origin, origin, origin, origin + 10ms, admitted),
+        record(1, origin, origin + 1s, origin + 1s, origin + 1s + 10ms, rejected),
+    });
+
+    EXPECT_EQ(statistics.total_polling_requests, 5U);
+    EXPECT_EQ(statistics.total_tcp_connections, 6U);
+    ASSERT_TRUE(statistics.polling_requests_per_admitted_inference.has_value());
+    ASSERT_TRUE(statistics.tcp_connections_per_admitted_inference.has_value());
+    EXPECT_DOUBLE_EQ(*statistics.polling_requests_per_admitted_inference, 3.0);
+    EXPECT_DOUBLE_EQ(*statistics.tcp_connections_per_admitted_inference, 4.0);
+}
+
 TEST(PerformanceStatistics, TerminalFailuresDoNotContributeSuccessfulLatency)
 {
     const auto origin = std::chrono::steady_clock::time_point{};

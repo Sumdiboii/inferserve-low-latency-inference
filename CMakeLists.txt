@@ -110,6 +110,16 @@ if(BUILD_TESTING)
         COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_run_experiment.py
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    add_test(
+        NAME python_load_generator_calibration_tests
+        COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_calibrate_load_generator.py
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    add_test(
+        NAME python_poll_interval_comparison_tests
+        COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_compare_poll_intervals.py
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
 
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
@@ -182,7 +192,7 @@ if(BUILD_TESTING)
     if(INFERSERVE_BUILD_SERVER)
         gtest_discover_tests(inferserve_tests)
     endif()
-    gtest_discover_tests(inferserve_load_generator_tests)
+    gtest_discover_tests(inferserve_load_generator_tests PROPERTIES LABELS "load-generator")
 endif()
 
 if(INFERSERVE_ENABLE_ASAN OR INFERSERVE_ENABLE_TSAN)

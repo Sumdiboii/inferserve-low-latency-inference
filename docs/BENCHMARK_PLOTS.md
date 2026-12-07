@@ -32,6 +32,30 @@ independently by both the admission-submission and completion-polling pools;
 the default is four. Closed-loop runs have one outstanding request. Open-loop
 concurrency is configurable from 1 to 64 by the load-generator CLI or the
 experiment-runner `concurrency` field.
+The metadata also reports the effective worker count and upper bounds for
+outstanding admitted inferences, simultaneous HTTP exchanges, and total
+generator work. For open-loop HTTP, with `W = min(concurrency, request_count)`,
+these are respectively `min(request_count, 1,024 + 2W)`,
+`min(request_count, 2W)`, and `min(request_count, 2,048 + 2W)`. The two queue
+capacities are each 1,024. Simulated open-loop work is bounded by
+`min(request_count, 1,024 + W)`, and closed-loop work by one request. These
+limits describe the client executor; server rejection or failure can reduce
+accepted/completed work.
+The sidecar also records open-loop request and completion queue capacities,
+process user and system CPU seconds, and client CPU as a percentage of one core.
+The CSV preserves the historical `actual_send_ms` column and adds
+`callback_start_ms` (the callback start represented by that legacy column),
+`socket_send_ms` (immediately before the first POST `send()` syscall),
+`http_acknowledged`, and per-request request/completion queue saturation flags.
+Each request row also includes `polling_request_count` (GET requests fully sent
+to `/results/{id}`) and `tcp_connection_count` (successfully established TCP
+connections for the admission POST and completion polls). Run summaries show
+both totals and their averages per HTTP 202 admission. A failed connection is
+not counted as established; a poll whose GET could not be fully sent is not
+counted as a polling request.
+The socket timestamp is a client send attempt; it does not prove server receipt.
+Run summaries report scheduled arrivals, callback starts, POST send attempts,
+HTTP 202 admissions, failures, undispatched arrivals, and queue saturation.
 The sidecar also records CPU architecture and model, logical CPU count, process
 CPU affinity, kernel version, system load at the start and end of the run,
 and cgroup CPU quota/period/limit where available on Linux. Affinity applies only
@@ -68,6 +92,19 @@ includes connection establishment and teardown effects, as well as
 completion-polling detection delay; it is client-observed end-to-end latency,
 not pure inference execution latency.
 
+HTTP completion polling defaults to 10 ms and can be changed per run with
+`--poll-interval-ms <N>` (positive milliseconds, up to 60,000). The setting is
+recorded in the load-generator metadata. To compare intervals against the local
+synthetic backend, build the Release server and load generator, then run
+`python3 scripts/compare_poll_intervals.py`. The script repeats the same fixed
+arrival schedule for 1, 5, 10, 25, and 50 ms, and records client-observed
+scheduled-to-completion latency, dispatch lag, failures, undispatched requests,
+polls and TCP connections per admitted request, server process CPU, and server
+pipeline-stage totals. Its `summary.json` includes per-run data and medians by
+interval. Compare latency and server CPU/request overhead together; the results
+describe this local synthetic workload and do not establish capacity for an
+ONNX model or another machine.
+
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for
@@ -88,11 +125,11 @@ not counted as a terminal inference failure or an HTTP admission rejection.
 The same condition can occur after a server restart clears its in-memory
 completion registry.
 
-`dispatch_lag_ms` is `actual_send_ms` minus scheduled arrival time. Despite the
-historical field name, `actual_send_ms` is recorded immediately before the
-request callback; for HTTP, it precedes DNS, connect, and socket send. The value
-is a client callback-dispatch delay, not a wire-send timestamp or a direct
-measurement of server queue delay. Open-loop arrivals continue to be scheduled
+`dispatch_lag_ms` is callback start (`actual_send_ms`) minus scheduled arrival
+time. `socket_send_ms` is the first POST send syscall attempt; its lag from the
+scheduled arrival is reported separately and includes callback queueing, DNS,
+and connect. Neither value proves server receipt or measures server queue
+delay. Open-loop arrivals continue to be scheduled
 independently of completions; closed-loop runs wait for one
 completion before issuing the next request, so their effective rate changes as
 latency changes. This is the coordinated-omission mechanism discussed in
@@ -107,6 +144,18 @@ verify batch aggregation or isolate server time. Neither the old nor new
 artifacts alone establish a causal saturation threshold; in particular, Phase
 10.3's higher-rate latency variability should not be read as proof of a
 throughput plateau.
+
+### Capacity claims
+
+A target request rate describes offered load. Do not present it as server
+capacity unless the open-loop generator maintained its schedule, all failures
+and undispatched requests were recorded, and client-side evidence shows that
+the generator was not the limiting component. Assess callback-start and
+socket-send lag, client CPU, queue saturation, and the independent calibration
+at comparable rates. When evidence is incomplete or indicates client or
+endpoint pressure, report the achieved results as observations under the stated
+offered load. See the capacity-claim evidence and interpretation in
+[`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 New summaries produced by `scripts/run_experiment.py` contain absolute `csv`
 and `metadata` paths because the runner resolves the output directory. Those
