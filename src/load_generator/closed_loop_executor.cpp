@@ -20,7 +20,9 @@ std::vector<RequestTimestamps> execute_closed_loop_with_results(
         const auto actual_send = Clock::now();
         RequestResult result = execute_request(index, scheduled_seconds);
         const auto completion = Clock::now();
-        records.push_back({index, generator_start, scheduled_arrival, actual_send, completion, std::move(result)});
+        const auto socket_send = result.socket_send;
+        records.push_back({index, generator_start, scheduled_arrival, actual_send, completion,
+                           std::move(result), socket_send});
     }
 
     return records;

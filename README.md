@@ -393,7 +393,10 @@ confusing admission with completed inference.
 | Server stage times | New runs export server admission-queue wait, batch-formation wait, dispatch-queue wait, and backend execution duration in nanoseconds, plus the actual batch size, per request. These are server-measured intervals; they do not include client-side scheduling or HTTP/polling time. |
 | Backend time | The `server_execution_ns` CSV field measures the backend call interval, not the full request latency. The Phase 10 archived CSVs predate this instrumentation and do not contain it. |
 | Successful goodput | Successful dispatched measured requests divided by the interval from the first measured scheduled arrival (or generator start without warmup) through the latest measured request-record timestamp. Failed requests contribute their recorded completion time; undispatched requests contribute their dispatch-attempt time. Undefined for a single arrival or same-time burst; it is not a server-side counter. |
-| Client dispatch lag | `actual_send_ms - scheduled_arrival_ms`. Despite the historical column name, `actual_send_ms` is recorded immediately before the request callback; for HTTP it precedes DNS/connect/send. It measures load-generator dispatch delay, not server queue time or exact wire-send time. |
+| Callback start lag | `callback_start_ms - scheduled_arrival_ms` (also preserved as `actual_send_ms` for compatibility). It measures load-generator callback scheduling delay. |
+| Socket-send lag | `socket_send_ms - scheduled_arrival_ms`, timestamped immediately before the first HTTP POST `send()` syscall. It includes callback delay, DNS, and connect; it records a client send attempt, not server receipt. |
+| Client CPU | User and system CPU seconds plus total CPU as a percentage of one core, reported in run output and metadata when the platform exposes process CPU accounting. |
+| Queue saturation | Per-run counts for arrivals dropped by the bounded request queue and submissions that waited for space in the bounded completion queue. Both capacities are included in output and metadata. |
 | Success | A request whose completion result reports successful inference. HTTP 202 alone means admission. |
 | Rejection/failure | HTTP rejection, terminal failure, or other unsuccessful result recorded separately from successful throughput. |
 | Undispatched | A request never sent by the load generator, for example because its pending client queue was full. |
@@ -858,8 +861,9 @@ claims about production performance or superiority over other serving systems.
   clears the in-memory completion registry.
 - HTTP connection setup/teardown and completion polling contribute to latency.
 - Dispatch lag measures client callback-dispatch delay. In current CSVs,
-  `actual_send_ms` is callback start immediately before HTTP transport, not an
-  actual socket-send timestamp.
+  `actual_send_ms` remains the compatibility alias for callback start.
+  `socket_send_ms` records the first POST send syscall attempt after DNS and
+  connect; it does not prove the server received the request.
 - Phase 10.3 observed higher latency/dispatch-lag variability at high rates but
   did not establish a clear throughput plateau or definitive saturation point.
 - Phase 10.4 is a mechanism-level coordinated-omission comparison, not a

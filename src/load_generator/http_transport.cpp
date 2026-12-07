@@ -452,17 +452,21 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
         "\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) +
         "\r\nConnection: close\r\n\r\n" + std::string(body);
     std::size_t sent_total = 0;
+    std::optional<std::chrono::steady_clock::time_point> socket_send;
     while (sent_total < request.size()) {
+        if (!socket_send.has_value()) {
+            socket_send = std::chrono::steady_clock::now();
+        }
         const ssize_t sent = ::send(socket.get(), request.data() + sent_total, request.size() - sent_total, MSG_NOSIGNAL);
         if (sent < 0 && errno == EINTR) {
             continue;
         }
         if (sent <= 0) {
             if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-                return {failure("timed out sending HTTP request"), {}};
+                return {failure("timed out sending HTTP request"), {}, socket_send};
             }
             const std::string reason = sent == 0 ? "send returned zero bytes" : std::strerror(errno);
-            return {failure("failed to send HTTP request: " + reason), {}};
+            return {failure("failed to send HTTP request: " + reason), {}, socket_send};
         }
         sent_total += static_cast<std::size_t>(sent);
     }
@@ -504,11 +508,11 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
     }
     RequestResult admission = parse_admission_response(response);
     if (!admission.success || admission.http_status != 202) {
-        return {std::move(admission), {}};
+        return {std::move(admission), {}, socket_send};
     }
     const auto request_id = parse_request_id(response_body(response));
     if (!request_id.has_value()) {
-        return {failure("malformed HTTP 202 response: missing request_id", 202), {}};
+        return {failure("malformed HTTP 202 response: missing request_id", 202), {}, socket_send};
     }
     admission.http_acknowledged = true;
     return {
@@ -518,16 +522,20 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
             terminal.http_acknowledged = true;
             return terminal;
         },
+        socket_send,
     };
 }
 
 RequestResult send_infer_request(std::string_view host, std::uint16_t port)
 {
     RequestSubmission submission = submit_infer_request(host, port);
+    submission.result.socket_send = submission.socket_send;
     if (!submission.await_completion) {
         return std::move(submission.result);
     }
-    return submission.await_completion();
+    RequestResult result = submission.await_completion();
+    result.socket_send = submission.socket_send;
+    return result;
 }
 
 }  // namespace inferserve::load_generator

@@ -250,6 +250,16 @@ void write_benchmark_metadata_json(std::ostream& output, const BenchmarkMetadata
     write_optional(output, metadata.poisson_seed);
     output << ",\n  \"concurrency\": ";
     write_optional(output, metadata.concurrency);
+    output << ",\n  \"pending_request_queue_capacity\": ";
+    write_optional(output, metadata.pending_request_queue_capacity);
+    output << ",\n  \"pending_completion_queue_capacity\": ";
+    write_optional(output, metadata.pending_completion_queue_capacity);
+    output << ",\n  \"client_user_cpu_seconds\": ";
+    write_optional(output, metadata.client_user_cpu_seconds);
+    output << ",\n  \"client_system_cpu_seconds\": ";
+    write_optional(output, metadata.client_system_cpu_seconds);
+    output << ",\n  \"client_cpu_percent_of_one_core\": ";
+    write_optional(output, metadata.client_cpu_percent_of_one_core);
     output << ",\n  \"completion_polling_interval_ms\": ";
     write_optional(output, metadata.completion_polling_interval_ms);
     output << ",\n  \"http_host\": ";

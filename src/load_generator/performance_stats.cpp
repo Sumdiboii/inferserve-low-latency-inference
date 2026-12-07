@@ -14,6 +14,14 @@ double nearest_rank_percentile(const std::vector<double>& sorted_values, double 
     return sorted_values[rank - 1];
 }
 
+LatencyPercentiles summarize_latencies(std::vector<double> samples)
+{
+    std::sort(samples.begin(), samples.end());
+    return LatencyPercentiles{samples.size(), nearest_rank_percentile(samples, 0.50),
+                              nearest_rank_percentile(samples, 0.95),
+                              nearest_rank_percentile(samples, 0.99)};
+}
+
 bool has_http_result(const RequestResult& result)
 {
     return result.http_status != 0 || !result.error.empty();
@@ -55,6 +63,8 @@ PerformanceStatistics calculate_performance_statistics(
     bool has_http_attempt = false;
     std::vector<double> latency_samples_ms;
     latency_samples_ms.reserve(statistics.scheduled_requests);
+    std::vector<double> callback_lag_samples_ms;
+    std::vector<double> socket_send_lag_samples_ms;
     bool has_measured_request = false;
 
     for (const RequestTimestamps& record : records) {
@@ -76,9 +86,21 @@ PerformanceStatistics calculate_performance_statistics(
                              : record.completion;
         has_measured_outcome = true;
 
+        statistics.pending_request_queue_saturations += record.pending_request_queue_saturated;
+        statistics.pending_completion_queue_saturations += record.pending_completion_queue_saturated;
+
         if (!record.result.dispatched) {
             ++statistics.failures.undispatched;
             continue;
+        }
+
+        ++statistics.callbacks_started;
+        callback_lag_samples_ms.push_back(std::chrono::duration<double, std::milli>(
+            record.actual_send - record.scheduled_arrival).count());
+        if (record.socket_send.has_value()) {
+            ++statistics.socket_send_attempts;
+            socket_send_lag_samples_ms.push_back(std::chrono::duration<double, std::milli>(
+                *record.socket_send - record.scheduled_arrival).count());
         }
 
         if (record.result.success && record.completion >= record.actual_send) {
@@ -107,13 +129,13 @@ PerformanceStatistics calculate_performance_statistics(
     }
 
     if (!latency_samples_ms.empty()) {
-        std::sort(latency_samples_ms.begin(), latency_samples_ms.end());
-        statistics.latency_ms = LatencyPercentiles{
-            latency_samples_ms.size(),
-            nearest_rank_percentile(latency_samples_ms, 0.50),
-            nearest_rank_percentile(latency_samples_ms, 0.95),
-            nearest_rank_percentile(latency_samples_ms, 0.99),
-        };
+        statistics.latency_ms = summarize_latencies(std::move(latency_samples_ms));
+    }
+    if (!callback_lag_samples_ms.empty()) {
+        statistics.callback_start_lag_ms = summarize_latencies(std::move(callback_lag_samples_ms));
+    }
+    if (!socket_send_lag_samples_ms.empty()) {
+        statistics.socket_send_lag_ms = summarize_latencies(std::move(socket_send_lag_samples_ms));
     }
 
     if (statistics.scheduled_requests >= 2) {

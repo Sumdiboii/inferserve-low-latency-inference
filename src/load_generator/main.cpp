@@ -21,7 +21,12 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
+
+#if !defined(_WIN32)
+#include <sys/resource.h>
+#endif
 
 namespace {
 
@@ -111,6 +116,32 @@ void print_rate(std::string_view label, const std::optional<double>& rate)
     std::cout << label << ": ";
     if (rate.has_value()) {
         std::cout << *rate << " requests/s\n";
+    } else {
+        std::cout << "n/a\n";
+    }
+}
+
+std::optional<std::pair<double, double>> process_cpu_seconds()
+{
+#if !defined(_WIN32)
+    rusage usage{};
+    if (::getrusage(RUSAGE_SELF, &usage) == 0) {
+        const auto seconds = [](const timeval& value) {
+            return static_cast<double>(value.tv_sec) + static_cast<double>(value.tv_usec) / 1'000'000.0;
+        };
+        return std::pair{seconds(usage.ru_utime), seconds(usage.ru_stime)};
+    }
+#endif
+    return std::nullopt;
+}
+
+void print_latency_summary(std::string_view label,
+                           const std::optional<inferserve::load_generator::LatencyPercentiles>& values)
+{
+    std::cout << label << " (ms): ";
+    if (values.has_value()) {
+        std::cout << "p50=" << values->p50_ms << " p95=" << values->p95_ms
+                  << " p99=" << values->p99_ms << " samples=" << values->sample_count << '\n';
     } else {
         std::cout << "n/a\n";
     }
@@ -222,10 +253,15 @@ int main(int argc, char* argv[])
         }
         if (!closed_loop) {
             metadata.concurrency = options.open_loop_concurrency;
+            metadata.pending_request_queue_capacity =
+                inferserve::load_generator::kOpenLoopPendingRequestCapacity;
+            metadata.pending_completion_queue_capacity =
+                inferserve::load_generator::kOpenLoopPendingCompletionCapacity;
         }
         inferserve::load_generator::collect_benchmark_environment_start(metadata);
 
         const auto run_started = std::chrono::steady_clock::now();
+        const auto cpu_started = process_cpu_seconds();
         if (closed_loop) {
             records = inferserve::load_generator::execute_closed_loop_with_results(count, execute_request);
         } else if (!options.http_host.empty()) {
@@ -242,6 +278,16 @@ int main(int argc, char* argv[])
         inferserve::load_generator::collect_benchmark_environment_end(metadata);
         metadata.duration_seconds =
             std::chrono::duration<double>(std::chrono::steady_clock::now() - run_started).count();
+        const auto cpu_ended = process_cpu_seconds();
+        if (cpu_started.has_value() && cpu_ended.has_value()) {
+            metadata.client_user_cpu_seconds = cpu_ended->first - cpu_started->first;
+            metadata.client_system_cpu_seconds = cpu_ended->second - cpu_started->second;
+            if (metadata.duration_seconds > 0.0) {
+                metadata.client_cpu_percent_of_one_core =
+                    ((*metadata.client_user_cpu_seconds + *metadata.client_system_cpu_seconds) /
+                     metadata.duration_seconds) * 100.0;
+            }
+        }
 
         bool has_failed_requests = false;
         for (const auto& record : records) {
@@ -279,6 +325,32 @@ int main(int argc, char* argv[])
         const auto performance =
             inferserve::load_generator::calculate_performance_statistics(records, options.warmup_count);
         std::cout << "performance statistics:\n";
+        std::cout << "scheduled arrivals: " << records.size() << " total, "
+                  << performance.scheduled_requests << " measured; dispatched/callback starts: "
+                  << performance.callbacks_started
+                  << "; socket-send attempts: " << performance.socket_send_attempts
+                  << "; HTTP admissions (202): " << performance.successful_http_acknowledgements << '\n';
+        std::cout << "undispatched arrivals: " << performance.failures.undispatched
+                  << "; failed requests: "
+                  << (performance.failures.failed + performance.failures.rejected +
+                      performance.failures.terminal_failures + performance.failures.missing_completion_results)
+                  << '\n';
+        std::cout << "queue saturation: pending requests="
+                  << performance.pending_request_queue_saturations
+                  << " (capacity=" << inferserve::load_generator::kOpenLoopPendingRequestCapacity
+                  << "), pending completions=" << performance.pending_completion_queue_saturations
+                  << " (capacity=" << inferserve::load_generator::kOpenLoopPendingCompletionCapacity << ")\n";
+        if (metadata.client_user_cpu_seconds.has_value() && metadata.client_system_cpu_seconds.has_value() &&
+            metadata.client_cpu_percent_of_one_core.has_value()) {
+            std::cout << "client CPU: user=" << *metadata.client_user_cpu_seconds
+                      << " s system=" << *metadata.client_system_cpu_seconds
+                      << " s total=" << *metadata.client_cpu_percent_of_one_core
+                      << "% of one core\n";
+        } else {
+            std::cout << "client CPU: unavailable\n";
+        }
+        print_latency_summary("scheduled-to-callback-start lag", performance.callback_start_lag_ms);
+        print_latency_summary("scheduled-to-socket-send lag", performance.socket_send_lag_ms);
         if (performance.latency_ms.has_value()) {
             std::cout << "request latency from scheduled arrival (ms): p50=" << performance.latency_ms->p50_ms
                       << " p95=" << performance.latency_ms->p95_ms << " p99=" << performance.latency_ms->p99_ms

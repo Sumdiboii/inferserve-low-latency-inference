@@ -32,6 +32,15 @@ independently by both the admission-submission and completion-polling pools;
 the default is four. Closed-loop runs have one outstanding request. Open-loop
 concurrency is configurable from 1 to 64 by the load-generator CLI or the
 experiment-runner `concurrency` field.
+The sidecar also records open-loop request and completion queue capacities,
+process user and system CPU seconds, and client CPU as a percentage of one core.
+The CSV preserves the historical `actual_send_ms` column and adds
+`callback_start_ms` (the callback start represented by that legacy column),
+`socket_send_ms` (immediately before the first POST `send()` syscall),
+`http_acknowledged`, and per-request request/completion queue saturation flags.
+The socket timestamp is a client send attempt; it does not prove server receipt.
+Run summaries report scheduled arrivals, callback starts, POST send attempts,
+HTTP 202 admissions, failures, undispatched arrivals, and queue saturation.
 The sidecar also records CPU architecture and model, logical CPU count, process
 CPU affinity, kernel version, system load at the start and end of the run,
 and cgroup CPU quota/period/limit where available on Linux. Affinity applies only
@@ -88,11 +97,11 @@ not counted as a terminal inference failure or an HTTP admission rejection.
 The same condition can occur after a server restart clears its in-memory
 completion registry.
 
-`dispatch_lag_ms` is `actual_send_ms` minus scheduled arrival time. Despite the
-historical field name, `actual_send_ms` is recorded immediately before the
-request callback; for HTTP, it precedes DNS, connect, and socket send. The value
-is a client callback-dispatch delay, not a wire-send timestamp or a direct
-measurement of server queue delay. Open-loop arrivals continue to be scheduled
+`dispatch_lag_ms` is callback start (`actual_send_ms`) minus scheduled arrival
+time. `socket_send_ms` is the first POST send syscall attempt; its lag from the
+scheduled arrival is reported separately and includes callback queueing, DNS,
+and connect. Neither value proves server receipt or measures server queue
+delay. Open-loop arrivals continue to be scheduled
 independently of completions; closed-loop runs wait for one
 completion before issuing the next request, so their effective rate changes as
 latency changes. This is the coordinated-omission mechanism discussed in

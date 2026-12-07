@@ -52,7 +52,7 @@ void write_records_csv(std::ostream& output, const std::vector<RequestTimestamps
     const auto original_flags = output.flags();
     const auto original_precision = output.precision();
 
-    output << "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,completion_result_missing,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns\n";
+    output << "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,completion_result_missing,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns,callback_start_ms,socket_send_ms,http_acknowledged,pending_request_queue_saturated,pending_completion_queue_saturated\n";
     output << std::fixed << std::setprecision(3);
     for (std::size_t index = 0; index < records.size(); ++index) {
         const auto& record = records[index];
@@ -78,6 +78,13 @@ void write_records_csv(std::ostream& output, const std::vector<RequestTimestamps
         write_optional(output, record.result.server_dispatch_wait_ns);
         output << ',';
         write_optional(output, record.result.server_execution_ns);
+        output << ',' << milliseconds_since(record.actual_send, record.generator_start) << ',';
+        if (record.socket_send.has_value()) {
+            output << milliseconds_since(*record.socket_send, record.generator_start);
+        }
+        output << ',' << (record.result.http_acknowledged ? "true" : "false")
+               << ',' << (record.pending_request_queue_saturated ? "true" : "false")
+               << ',' << (record.pending_completion_queue_saturated ? "true" : "false");
         output << '\n';
     }
 

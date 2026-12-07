@@ -133,13 +133,20 @@ completions. For HTTP, request submission and terminal-result polling use
 separate worker pools so a request waiting on completion polling does not occupy
 a submission worker. `--concurrency` sets the number of workers in each pool;
 the default is four and the CLI accepts values up to 64. The submission and
-completion queues are each bounded at 1,024 entries. `actual_send_ms` is
-recorded immediately before the submission callback, so `dispatch_lag_ms`
-measures client callback-dispatch delay before HTTP DNS/connect/send. It is not
-a wire-send timestamp or server queue measurement. Completion still includes
-the 10 ms polling interval and detection delay. A low configured concurrency
-can limit submission or result collection, so it must be recorded and checked
-when interpreting throughput. In closed-loop mode, one request is sent and
+completion queues are each bounded at 1,024 entries. `actual_send_ms` remains
+the legacy timestamp recorded immediately before the submission callback;
+`callback_start_ms` makes that meaning explicit. `socket_send_ms` records the
+time immediately before the first POST `send()` syscall, after DNS and connect.
+It records a send attempt, not server receipt. Dispatch lag remains callback
+start minus scheduled arrival, while scheduled-to-socket-send lag is reported
+separately. Queue-full arrivals are counted as undispatched and pending-request
+queue saturation; completion-queue saturation counts a submission worker that
+had to wait for space. Run output and metadata include both queue capacities,
+the worker count, callback and socket-send counts, HTTP admissions, and client
+user/system CPU time and utilization as a percentage of one core. Completion
+still includes the 10 ms polling interval and detection delay. A low configured
+concurrency can limit submission or result collection, so it must be recorded
+and checked when interpreting throughput. In closed-loop mode, one request is sent and
 completed before the next is scheduled, so its effective offered rate falls as
 completion latency rises. The two modes are not rate-matched workloads.
 
