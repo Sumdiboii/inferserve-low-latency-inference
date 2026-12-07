@@ -614,6 +614,21 @@ comparison, not a general performance or capacity claim. Methodology, stage
 timings, configuration, metadata, and raw CSVs:
 [`phase-11-batching-comparison/RESULTS.md`](experiment-results/phase-11-batching-comparison/RESULTS.md).
 
+### Phase C.1 — independent load-generator calibration
+
+The Release load generator was measured against a minimal local HTTP endpoint
+that acknowledges each request and immediately reports successful completion,
+without InferServe's inference pipeline. At 250 and 500 requests/sec, all three
+repetitions maintained the schedule and completed all 2,000 measured requests
+without failures or undispatched arrivals. At 1,000 requests/sec, all requests
+completed, but the Python endpoint harness approached one logical CPU. At
+2,000 requests/sec callback starts fell behind schedule, and at 4,000 the
+generator's pending-request queue filled. The endpoint harness itself exceeded
+one logical CPU at those higher rates, so these results do not isolate a
+maximum load-generator rate or establish server capacity. Method, per-rate
+metrics, and raw artifacts are in
+[`phase-c-load-generator-baseline/RESULTS.md`](experiment-results/phase-c-load-generator-baseline/RESULTS.md).
+
 ### Consolidated interpretation
 
 InferServe's experiments show that queueing and batching policy can dominate

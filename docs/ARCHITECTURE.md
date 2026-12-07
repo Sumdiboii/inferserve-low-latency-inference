@@ -175,6 +175,18 @@ variability at higher offered rates, but achieved throughput continued to track
 offered load through 3,000 RPS; it therefore does not establish a clear
 throughput plateau or definitive saturation point.
 
+The load generator was also calibrated against a minimal loopback endpoint
+that immediately acknowledged and completed requests without running
+InferServe. In three repetitions it maintained 250 and 500 requests/s with no
+failures or undispatched arrivals, and completed 1,000 requests/s while the
+Python endpoint harness approached one CPU core. At 2,000 requests/s callback
+dispatch lag rose substantially; at 4,000 requests/s the generator's pending
+queue filled. The endpoint harness itself became CPU intensive above 1,000
+requests/s, so these measurements establish a reproducible low-rate baseline,
+not a load-generator ceiling or InferServe capacity. See the
+[`Phase C.1 calibration report`](../experiment-results/phase-c-load-generator-baseline/RESULTS.md)
+and its [`calibration script`](../scripts/calibrate_load_generator.py).
+
 The experiment runner resolves output directories and writes absolute `csv`
 and `metadata` path strings into newly generated summary JSON. This is current
 runner behavior and makes those fields checkout-specific; checked-in summaries
