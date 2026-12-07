@@ -19,6 +19,9 @@ UTC start time, compiler, C++ standard, and OS. When run through
 `scripts/run_experiment.py` with a `server` configuration, `backend_identity`
 and `server_configuration` record the declared backend, model and SHA-256,
 server executable and SHA-256, maximum batch size, and maximum batch delay.
+The server configuration also records the inference worker count (default 1).
+For ONNX runs it records the currently fixed session settings: intra-op and
+inter-op thread counts of 1 and sequential execution mode.
 The runner does not launch or verify the listening server process, so these
 settings are declared provenance, not runtime attestation. Missing server
 configuration produces a warning and leaves the fields null. Direct

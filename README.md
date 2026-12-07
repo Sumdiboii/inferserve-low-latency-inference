@@ -279,6 +279,7 @@ The server accepts a positional port and these options:
 | `[port]` | `8080` | Listen on all interfaces. `0` asks the OS for an ephemeral port. |
 | `--backend synthetic\|onnx` | `synthetic` | Select the backend. |
 | `--model <path>` | empty | Required for ONNX; invalid with Synthetic. |
+| `--worker-count <N>` | `1` | Positive number of inference workers sharing the selected backend. |
 | `--max-batch-size <N>` | `32` | Positive maximum batch size, capped by backend/runtime limits. |
 | `--max-batch-delay-ms <N>` | `0` | Non-negative wait after the first request enters a batch. |
 
@@ -687,6 +688,8 @@ Checked-in configurations are available for:
 - [`phase-10-release-1ms-open-vs-closed-decoupled.json`](experiments/phase-10-release-1ms-open-vs-closed-decoupled.json)
 - [`phase-11-batching-disabled.json`](experiments/phase-11-batching-disabled.json)
 - [`phase-11-batching-enabled.json`](experiments/phase-11-batching-enabled.json)
+- [`phase-b-worker-scaling-5000.json`](experiments/phase-b-worker-scaling-5000.json)
+- [`phase-b-worker-scaling.json`](experiments/phase-b-worker-scaling.json)
 
 The runner supports `--load-generator` and `--output-dir` overrides. Newly
 generated summaries contain absolute `csv` and `metadata` path strings because
@@ -698,12 +701,25 @@ Each open-loop run may set `concurrency` from 1 to 64; it sets the worker count
 for both HTTP admission submission and completion polling. Omitted values use
 the default of four. Closed-loop traffic remains one outstanding request.
 HTTP experiment configurations should also declare a `server` object with
-`backend`, `max_batch_size`, and `max_batch_delay_ms`; ONNX runs additionally
-declare `model`, and may record the server `executable`. Model and executable
-paths are resolved from the repository root and hashed into metadata. These
-are declared settings: the runner does not launch or verify the server
-process. Legacy HTTP configurations without this object warn and retain null
-server metadata.
+`backend`, `max_batch_size`, `max_batch_delay_ms`, and optional `worker_count`
+(default 1); ONNX runs additionally declare `model`, and may record the server
+`executable`. Worker count and the ONNX session's fixed intra-op/inter-op
+thread counts and sequential execution mode are written to metadata. Model and
+executable paths are resolved from the repository root and hashed into
+metadata. These are declared settings: the runner does not launch or verify the
+server process. Legacy HTTP configurations without this object warn and
+retain null server metadata.
+
+The worker-count scaling experiment is defined in
+[`phase-b-worker-scaling.json`](experiments/phase-b-worker-scaling.json). It
+holds the ONNX model, batch size, offered request rate, and load-generator
+concurrency constant while varying inference workers from 1 to 8. Start the
+matching server process with each declared worker count and port before
+running that named configuration. The ONNX backend currently serializes calls
+to its shared session, so these measurements describe worker count around the
+serialized backend path and do not claim concurrent ONNX execution.
+Measured results, interpretation, and the incomplete higher-load probe are in
+[`phase-b-worker-scaling/RESULTS.md`](experiment-results/phase-b-worker-scaling/RESULTS.md).
 
 ### 4. Generate plots and inspect artifacts
 
@@ -736,7 +752,14 @@ experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
 benchmark previously completed for batch sizes 1 and 3 with output checksum
 `3850.000000`; its one-run latency sample is recorded in
 [`benchmarks/README.md`](benchmarks/README.md). That microbenchmark is a smoke
-measurement and should not be treated as a portable performance baseline.
+measurement and should not be treated as a portable performance baseline. The
+current configured test inventory discovers 138 CTest cases; the 2026-12-03
+result predates the latest concurrency test additions and is not a pass claim
+for all 138 cases.
+The focused concurrency tests also passed under ThreadSanitizer after the
+backend serialization and atomic shutdown-flag changes. The ONNX Runtime
+binary is not sanitizer-instrumented, so this does not validate its internal
+allocator accesses.
 
 Run the full configured test suite with:
 
@@ -795,7 +818,7 @@ claims about production performance or superiority over other serving systems.
 | Bounded queues | Backpressure is explicit and memory growth is bounded. | Requests can be rejected or become terminal queue-full failures under pressure. |
 | Dynamic batching | Compatible requests can share one backend call. | Waiting for a batch can increase completion latency; archived runs lack batch composition, while new CSVs export actual batch size. |
 | Separate dispatch queue | Decouples batch formation from worker execution. | Adds another bounded queue and another overload boundary. |
-| Worker pool with one shared backend | Avoids duplicate model/session ownership and keeps scheduling separate from inference. | Backend concurrency must be safe, and the current runtime uses one worker. |
+| Worker pool with one shared backend | Avoids duplicate model/session ownership and keeps scheduling separate from inference. | Backend concurrency must be safe; ONNX calls are currently serialized by a backend mutex, so extra inference workers do not run ONNX session calls in parallel. |
 | Backend abstraction | Synthetic and ONNX behavior can use the same serving path. | Synthetic work is not evidence of model performance. |
 | Separate open-loop generator | Preserves independently scheduled arrivals for overload and tail-latency studies. | Client scheduling and transport still contribute to observed measurements. |
 | Closed-loop mode | Makes completion-coupled behavior explicit for coordinated-omission study. | Its effective offered rate changes with latency and cannot be rate-matched by the existing mode. |

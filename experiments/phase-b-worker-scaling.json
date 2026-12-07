@@ -1,0 +1,93 @@
+{
+  "load_generator": "../build/release/inferserve_load_generator",
+  "output_dir": "../experiment-results/phase-b-worker-scaling",
+  "server": {
+    "backend": "onnx",
+    "executable": "build/release/inferserve",
+    "model": "tests/data/identity_dynamic_batch_2.onnx",
+    "max_batch_size": 1,
+    "max_batch_delay_ms": 0
+  },
+  "runs": [
+    {
+      "name": "workers-1",
+      "pattern": "fixed-rate",
+      "count": 5100,
+      "rate": 5000,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "server": { "worker_count": 1 },
+      "http": { "host": "127.0.0.1", "port": 18501 }
+    },
+    {
+      "name": "workers-2",
+      "pattern": "fixed-rate",
+      "count": 5100,
+      "rate": 5000,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "server": { "worker_count": 2 },
+      "http": { "host": "127.0.0.1", "port": 18502 }
+    },
+    {
+      "name": "workers-4",
+      "pattern": "fixed-rate",
+      "count": 5100,
+      "rate": 5000,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "server": { "worker_count": 4 },
+      "http": { "host": "127.0.0.1", "port": 18504 }
+    },
+    {
+      "name": "workers-8",
+      "pattern": "fixed-rate",
+      "count": 5100,
+      "rate": 5000,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "server": { "worker_count": 8 },
+      "http": { "host": "127.0.0.1", "port": 18508 }
+    },
+    {
+      "name": "workers-1-rate-10000",
+      "pattern": "fixed-rate",
+      "count": 10100,
+      "rate": 10000,
+      "warmup_count": 100,
+      "concurrency": 32,
+      "server": { "worker_count": 1 },
+      "http": { "host": "127.0.0.1", "port": 18601 }
+    },
+    {
+      "name": "workers-2-rate-10000",
+      "pattern": "fixed-rate",
+      "count": 10100,
+      "rate": 10000,
+      "warmup_count": 100,
+      "concurrency": 32,
+      "server": { "worker_count": 2 },
+      "http": { "host": "127.0.0.1", "port": 18602 }
+    },
+    {
+      "name": "workers-4-rate-10000",
+      "pattern": "fixed-rate",
+      "count": 10100,
+      "rate": 10000,
+      "warmup_count": 100,
+      "concurrency": 32,
+      "server": { "worker_count": 4 },
+      "http": { "host": "127.0.0.1", "port": 18604 }
+    },
+    {
+      "name": "workers-8-rate-10000",
+      "pattern": "fixed-rate",
+      "count": 10100,
+      "rate": 10000,
+      "warmup_count": 100,
+      "concurrency": 32,
+      "server": { "worker_count": 8 },
+      "http": { "host": "127.0.0.1", "port": 18608 }
+    }
+  ]
+}

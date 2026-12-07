@@ -1,0 +1,79 @@
+{
+  "run_timestamp_utc": "2026-12-06T17:06:28Z",
+  "traffic_pattern": "fixed-rate",
+  "mode": "open_loop",
+  "transport": "http",
+  "request_count": 10100,
+  "warmup_count": 100,
+  "duration_seconds": 1.016795,
+  "configured_rate_per_second": 10000.0,
+  "scheduled_duration_seconds": 1.0099,
+  "poisson_seed": null,
+  "concurrency": 32,
+  "completion_polling_interval_ms": 10,
+  "http_host": "127.0.0.1",
+  "http_port": 18604,
+  "cpu_architecture": "x86_64",
+  "cpu_model": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "logical_cpu_count": 12,
+  "process_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "kernel_version": "7.0.0-38-generic",
+  "system_load_start": {
+    "1_minute": 3.047363,
+    "5_minutes": 2.625488,
+    "15_minutes": 2.394531
+  },
+  "system_load_end": {
+    "1_minute": 3.047363,
+    "5_minutes": 2.625488,
+    "15_minutes": 2.394531
+  },
+  "cgroup_cpu_quota_us": null,
+  "cgroup_cpu_period_us": null,
+  "cgroup_cpu_limit": null,
+  "backend_identity": "ONNX Runtime CPU",
+  "server_configuration": {
+    "backend": "onnx",
+    "executable": "build/release/inferserve",
+    "executable_sha256": "ccb3d97f77a76198aad61a361bd2e3345e93dea394c3019c3a69a6d00acbb2ca",
+    "model": "tests/data/identity_dynamic_batch_2.onnx",
+    "model_sha256": "80223003d94fd150e521a10383ed582a2e290e4991e315dbde100a702ee60b47",
+    "max_batch_size": 1,
+    "max_batch_delay_ms": 0,
+    "worker_count": 4,
+    "onnx_session_options": {
+      "intra_op_num_threads": 1,
+      "inter_op_num_threads": 1,
+      "execution_mode": "sequential"
+    }
+  },
+  "build": {
+    "compiler": "GCC 15.2.0",
+    "cxx_standard": 202002,
+    "operating_system": "Linux"
+  },
+  "server_configuration_status": "declared in experiment configuration; listening server process not verified",
+  "load_generator_executable_sha256": "2d40b3ba0b701ba50830cafdd95cf125fb80a09c4833400ad15db193480ae942",
+  "provenance_schema_version": 1,
+  "source_revision": "686c8c93ab0597c3b2507745adce5bddb760e4e6",
+  "source_tree_dirty": true,
+  "source_state_sha256": "ab6be94cfdeb65127b99262155ecfd7b1ab721c435a49fabd98b9fe2fc78b374",
+  "source_untracked_files": [
+    "experiments/phase-b-worker-scaling.json"
+  ],
+  "experiment_config_sha256": "80145852b61494727829329c86576dfc0cd9ba79a88c912b9ca1d479cb61c837",
+  "run_configuration_sha256": "5fcbdaa19554d01fd727e32fe65558d1a40d764d20db774c10ecd899d0d620bc"
+}

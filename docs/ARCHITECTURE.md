@@ -221,6 +221,10 @@ binary, so the backend now serializes ONNX Runtime work and `Ort::Value`
 cleanup with a mutex. This is a conservative safety choice; it does not
 establish that the library itself has a race. A future instrumented ONNX
 Runtime build or provider-specific evidence can justify revisiting the lock.
+After adding this serialization and making the server shutdown flag atomic,
+the focused concurrency tests passed under ThreadSanitizer on the development
+host. This validates the instrumented InferServe call paths covered by those
+tests; it cannot inspect races inside the uninstrumented ONNX Runtime binary.
 Per-session intra-op and inter-op thread settings remain a separate tuning
 concern; with multiple sessions, their pools would need coordinated sizing to
 avoid oversubscribing worker threads. [ONNX Runtime thread management](https://onnxruntime.ai/docs/performance/tune-performance/threading.html).
@@ -243,6 +247,18 @@ terminal failures, queue draining, and completion of in-flight work during
 shutdown. Additional providers and custom operators require their own
 concurrency review. Worker scaling and intra-op/inter-op tuning remain
 measurement work.
+
+The worker-scaling experiment varies the inference pool size while holding
+ONNX Runtime intra-op and inter-op thread counts at 1 and execution mode
+sequential. Because the backend serializes work around the shared session,
+worker-count scaling is measured as an end-to-end server property and is not
+interpreted as parallel ONNX execution. The measured 5,000 and 10,000
+requests/s workloads stayed close to offered goodput for all tested worker
+counts, so they did not reveal a throughput saturation point. Higher worker
+counts had lower median p95 latency in these runs, but p50 stayed nearly flat
+and p99 changed less. See the
+[`Phase B worker-scaling results`](../experiment-results/phase-b-worker-scaling/RESULTS.md)
+for the full table and the incomplete 20,000 requests/s probe.
 
 The `OnnxRuntimeBackend` uses the pinned ONNX Runtime CPU 1.20.1 package and
 owns one environment and one session for its lifetime. `load()` inspects one

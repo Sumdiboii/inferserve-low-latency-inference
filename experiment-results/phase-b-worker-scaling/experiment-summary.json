@@ -1,0 +1,657 @@
+{
+  "status": "complete",
+  "expected_runs_per_configuration": 3,
+  "configuration_count": 8,
+  "successful_runs": 24,
+  "failed_runs": 0,
+  "configurations": [
+    {
+      "name": "workers-1",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-1",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2460000000000946,
+            "p95": 3.8559999999999945,
+            "p99": 11.937000000000012
+          },
+          "throughput_requests_per_second": 4974.278008418468,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-1",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.24699999999995725,
+            "p95": 3.4039999999999964,
+            "p99": 11.961000000000013
+          },
+          "throughput_requests_per_second": 4999.200127979523,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-1",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2720000000000482,
+            "p95": 9.60899999999998,
+            "p99": 15.014999999999986
+          },
+          "throughput_requests_per_second": 4999.500049995,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.24699999999995725,
+            "minimum": 0.2460000000000946,
+            "maximum": 0.2720000000000482,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 3.8559999999999945,
+            "minimum": 3.4039999999999964,
+            "maximum": 9.60899999999998,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 11.961000000000013,
+            "minimum": 11.937000000000012,
+            "maximum": 15.014999999999986,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 4999.200127979523,
+          "minimum": 4974.278008418468,
+          "maximum": 4999.500049995,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-2",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-2",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2299999999999045,
+            "p95": 2.994000000000028,
+            "p99": 11.609000000000037
+          },
+          "throughput_requests_per_second": 4988.720502942846,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-2",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.24700000000007094,
+            "p95": 0.7100000000000364,
+            "p99": 11.037000000000035
+          },
+          "throughput_requests_per_second": 4999.120154852746,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-2",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.24500000000000455,
+            "p95": 2.0360000000000014,
+            "p99": 10.362000000000023
+          },
+          "throughput_requests_per_second": 4983.623812153264,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.24500000000000455,
+            "minimum": 0.2299999999999045,
+            "maximum": 0.24700000000007094,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 2.0360000000000014,
+            "minimum": 0.7100000000000364,
+            "maximum": 2.994000000000028,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 11.037000000000035,
+            "minimum": 10.362000000000023,
+            "maximum": 11.609000000000037,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 4988.720502942846,
+          "minimum": 4983.623812153264,
+          "maximum": 4999.120154852746,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-4",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-4",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2319999999999709,
+            "p95": 2.9670000000000982,
+            "p99": 12.066000000000003
+          },
+          "throughput_requests_per_second": 4998.805285536757,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-4",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2480000000000473,
+            "p95": 1.9069999999999965,
+            "p99": 11.201999999999998
+          },
+          "throughput_requests_per_second": 4946.7971961553485,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-4",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.22899999999992815,
+            "p95": 1.2200000000000273,
+            "p99": 10.278999999999996
+          },
+          "throughput_requests_per_second": 4969.892391889931,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.2319999999999709,
+            "minimum": 0.22899999999992815,
+            "maximum": 0.2480000000000473,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 1.9069999999999965,
+            "minimum": 1.2200000000000273,
+            "maximum": 2.9670000000000982,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 11.201999999999998,
+            "minimum": 10.278999999999996,
+            "maximum": 12.066000000000003,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 4969.892391889931,
+          "minimum": 4946.7971961553485,
+          "maximum": 4998.805285536757,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-8",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-8",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.24700000000007094,
+            "p95": 0.8450000000000273,
+            "p99": 10.41700000000003
+          },
+          "throughput_requests_per_second": 4942.176534545813,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-8",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.25099999999997635,
+            "p95": 1.5650000000000546,
+            "p99": 11.02699999999993
+          },
+          "throughput_requests_per_second": 4999.630027377974,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-8",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.24800000000001887,
+            "p95": 1.0910000000000082,
+            "p99": 10.97199999999998
+          },
+          "throughput_requests_per_second": 4999.085167414363,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.24800000000001887,
+            "minimum": 0.24700000000007094,
+            "maximum": 0.25099999999997635,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 1.0910000000000082,
+            "minimum": 0.8450000000000273,
+            "maximum": 1.5650000000000546,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 10.97199999999998,
+            "minimum": 10.41700000000003,
+            "maximum": 11.02699999999993,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 4999.085167414363,
+          "minimum": 4942.176534545813,
+          "maximum": 4999.630027377974,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-1-rate-10000",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-1-rate-10000",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1-rate-10000/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1-rate-10000/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.1980000000000075,
+            "p95": 2.5779999999999745,
+            "p99": 11.132000000000062
+          },
+          "throughput_requests_per_second": 9882.03811106818,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-1-rate-10000",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1-rate-10000/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1-rate-10000/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.21199999999998909,
+            "p95": 6.552,
+            "p99": 12.867000000000019
+          },
+          "throughput_requests_per_second": 9895.63078214076,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-1-rate-10000",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1-rate-10000/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-1-rate-10000/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2189999999999941,
+            "p95": 9.509000000000015,
+            "p99": 14.194000000000074
+          },
+          "throughput_requests_per_second": 9986.019572598363,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.21199999999998909,
+            "minimum": 0.1980000000000075,
+            "maximum": 0.2189999999999941,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 6.552,
+            "minimum": 2.5779999999999745,
+            "maximum": 9.509000000000015,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 12.867000000000019,
+            "minimum": 11.132000000000062,
+            "maximum": 14.194000000000074,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 9895.63078214076,
+          "minimum": 9882.03811106818,
+          "maximum": 9986.019572598363,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-2-rate-10000",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-2-rate-10000",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2-rate-10000/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2-rate-10000/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.2540000000000191,
+            "p95": 1.858000000000061,
+            "p99": 10.940000000000055
+          },
+          "throughput_requests_per_second": 9936.397122021937,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-2-rate-10000",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2-rate-10000/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2-rate-10000/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.20600000000001728,
+            "p95": 3.796000000000049,
+            "p99": 11.562000000000012
+          },
+          "throughput_requests_per_second": 9997.870453593385,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-2-rate-10000",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2-rate-10000/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-2-rate-10000/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.19700000000000273,
+            "p95": 4.585999999999899,
+            "p99": 11.375999999999976
+          },
+          "throughput_requests_per_second": 9997.58058549831,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.20600000000001728,
+            "minimum": 0.19700000000000273,
+            "maximum": 0.2540000000000191,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 3.796000000000049,
+            "minimum": 1.858000000000061,
+            "maximum": 4.585999999999899,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 11.375999999999976,
+            "minimum": 10.940000000000055,
+            "maximum": 11.562000000000012,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 9997.58058549831,
+          "minimum": 9936.397122021937,
+          "maximum": 9997.870453593385,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-4-rate-10000",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-4-rate-10000",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4-rate-10000/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4-rate-10000/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.20199999999999818,
+            "p95": 2.268000000000029,
+            "p99": 8.811000000000035
+          },
+          "throughput_requests_per_second": 9997.260750554347,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-4-rate-10000",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4-rate-10000/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4-rate-10000/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.21100000000001273,
+            "p95": 3.2380000000000564,
+            "p99": 11.426000000000045
+          },
+          "throughput_requests_per_second": 9933.090701037809,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-4-rate-10000",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4-rate-10000/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-4-rate-10000/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.19999999999998863,
+            "p95": 3.240000000000009,
+            "p99": 11.138000000000034
+          },
+          "throughput_requests_per_second": 9948.041379872924,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.20199999999999818,
+            "minimum": 0.19999999999998863,
+            "maximum": 0.21100000000001273,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 3.2380000000000564,
+            "minimum": 2.268000000000029,
+            "maximum": 3.240000000000009,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 11.138000000000034,
+            "minimum": 8.811000000000035,
+            "maximum": 11.426000000000045,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 9948.041379872924,
+          "minimum": 9933.090701037809,
+          "maximum": 9997.260750554347,
+          "sample_count": 3
+        }
+      }
+    },
+    {
+      "name": "workers-8-rate-10000",
+      "status": "complete",
+      "expected_runs": 3,
+      "successful_runs": 3,
+      "runs": [
+        {
+          "name": "workers-8-rate-10000",
+          "repetition": 1,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8-rate-10000/run-1/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8-rate-10000/run-1/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.21000000000003638,
+            "p95": 2.2659999999999627,
+            "p99": 11.29200000000003
+          },
+          "throughput_requests_per_second": 9924.49444625291,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-8-rate-10000",
+          "repetition": 2,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8-rate-10000/run-2/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8-rate-10000/run-2/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.20500000000004093,
+            "p95": 1.6359999999999673,
+            "p99": 10.618000000000052
+          },
+          "throughput_requests_per_second": 9894.632063159415,
+          "detail": "",
+          "exit_code": 0
+        },
+        {
+          "name": "workers-8-rate-10000",
+          "repetition": 3,
+          "status": "succeeded",
+          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8-rate-10000/run-3/requests.csv",
+          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-b-worker-scaling/workers-8-rate-10000/run-3/requests.csv.metadata.json",
+          "latency_percentiles": {
+            "p50": 0.20100000000002183,
+            "p95": 0.9459999999999127,
+            "p99": 10.245000000000005
+          },
+          "throughput_requests_per_second": 9997.790488302086,
+          "detail": "",
+          "exit_code": 0
+        }
+      ],
+      "aggregate": {
+        "latency_ms": {
+          "p50": {
+            "median": 0.20500000000004093,
+            "minimum": 0.20100000000002183,
+            "maximum": 0.21000000000003638,
+            "sample_count": 3
+          },
+          "p95": {
+            "median": 1.6359999999999673,
+            "minimum": 0.9459999999999127,
+            "maximum": 2.2659999999999627,
+            "sample_count": 3
+          },
+          "p99": {
+            "median": 10.618000000000052,
+            "minimum": 10.245000000000005,
+            "maximum": 11.29200000000003,
+            "sample_count": 3
+          }
+        },
+        "throughput_requests_per_second": {
+          "median": 9924.49444625291,
+          "minimum": 9894.632063159415,
+          "maximum": 9997.790488302086,
+          "sample_count": 3
+        }
+      }
+    }
+  ]
+}
