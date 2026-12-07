@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Python tests
-        run: python -m unittest tests/test_calibrate_load_generator.py tests/test_run_experiment.py tests/test_plot_benchmark_results.py
+        run: python -m unittest tests/test_calibrate_load_generator.py tests/test_run_experiment.py tests/test_plot_benchmark_results.py tests/test_compare_poll_intervals.py
 
   load-generator-tests:
     name: Load generator C++ tests

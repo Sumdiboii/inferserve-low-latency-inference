@@ -118,6 +118,15 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
     EXPECT_LE(closed_records.front().actual_send, closed_records.front().completion);
 }
 
+TEST(HttpTransport, RejectsNonPositiveCompletionPollingInterval)
+{
+    const auto submission = inferserve::load_generator::submit_infer_request(
+        "127.0.0.1", 1, std::chrono::milliseconds::zero());
+
+    EXPECT_FALSE(submission.result.success);
+    EXPECT_NE(submission.result.error.find("polling interval must be positive"), std::string::npos);
+}
+
 TEST(HttpTransport, RecordsTerminalInferenceFailure)
 {
     FailingBackend backend;

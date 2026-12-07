@@ -393,7 +393,8 @@ std::optional<RequestResult> poll_once(std::string_view host, std::uint16_t port
 
 RequestResult poll_completion(std::string_view host, std::uint16_t port,
                               std::uint64_t request_id,
-                              RequestSubmission::Metrics& metrics)
+                              RequestSubmission::Metrics& metrics,
+                              std::chrono::milliseconds polling_interval)
 {
     const auto deadline = std::chrono::steady_clock::now() + kPollingTimeout;
     while (std::chrono::steady_clock::now() < deadline) {
@@ -405,7 +406,7 @@ RequestResult poll_completion(std::string_view host, std::uint16_t port,
         if (remaining <= std::chrono::milliseconds::zero()) {
             break;
         }
-        const auto sleep_duration = std::min(kHttpCompletionPollingInterval,
+        const auto sleep_duration = std::min(polling_interval,
                                               std::chrono::duration_cast<std::chrono::milliseconds>(remaining));
         std::this_thread::sleep_for(sleep_duration);
     }
@@ -414,8 +415,12 @@ RequestResult poll_completion(std::string_view host, std::uint16_t port,
 
 }  // namespace
 
-RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port)
+RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port,
+                                       std::chrono::milliseconds polling_interval)
 {
+    if (polling_interval <= std::chrono::milliseconds::zero()) {
+        return {failure("HTTP polling interval must be positive"), {}};
+    }
     auto metrics = std::make_shared<RequestSubmission::Metrics>();
     const std::string host_string(host);
     const std::string service = std::to_string(port);
@@ -528,8 +533,8 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
     admission.http_acknowledged = true;
     return {
         std::move(admission),
-        [host = std::move(host_string), port, request_id = *request_id, metrics] {
-            RequestResult terminal = poll_completion(host, port, request_id, *metrics);
+        [host = std::move(host_string), port, request_id = *request_id, metrics, polling_interval] {
+            RequestResult terminal = poll_completion(host, port, request_id, *metrics, polling_interval);
             terminal.http_acknowledged = true;
             terminal.polling_request_count = metrics->polling_requests;
             terminal.tcp_connection_count = metrics->tcp_connections;
@@ -540,9 +545,10 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
     };
 }
 
-RequestResult send_infer_request(std::string_view host, std::uint16_t port)
+RequestResult send_infer_request(std::string_view host, std::uint16_t port,
+                                 std::chrono::milliseconds polling_interval)
 {
-    RequestSubmission submission = submit_infer_request(host, port);
+    RequestSubmission submission = submit_infer_request(host, port, polling_interval);
     submission.result.socket_send = submission.socket_send;
     if (submission.metrics) {
         submission.result.tcp_connection_count = submission.metrics->tcp_connections;

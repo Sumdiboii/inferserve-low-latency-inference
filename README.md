@@ -637,6 +637,19 @@ maximum load-generator rate or establish server capacity. Method, per-rate
 metrics, and raw artifacts are in
 [`phase-c-load-generator-baseline/RESULTS.md`](experiment-results/phase-c-load-generator-baseline/RESULTS.md).
 
+### Phase C.6 — completion polling interval
+
+The HTTP load generator accepts `--poll-interval-ms <N>` and keeps 10 ms as
+the default. A three-repetition synthetic-server comparison at 100 scheduled
+arrivals/sec found that 1 ms reduced median latency slightly but raised server
+CPU from 6.22% to 18.35% of one core and polling from 3.00 to 15.61 requests
+per inference relative to 10 ms. At 25 and 50 ms, server CPU and polling fell
+further, while client-observed latency increased. No measured requests failed
+or went undispatched. These local synthetic-backend results support retaining
+10 ms as a balanced default; they do not establish ONNX performance or server
+capacity. Method, full per-run data, and reproduction instructions are in
+[`phase-c-poll-interval/RESULTS.md`](experiment-results/phase-c-poll-interval/RESULTS.md).
+
 ### Consolidated interpretation
 
 InferServe's experiments show that queueing and batching policy can dominate

@@ -92,6 +92,19 @@ includes connection establishment and teardown effects, as well as
 completion-polling detection delay; it is client-observed end-to-end latency,
 not pure inference execution latency.
 
+HTTP completion polling defaults to 10 ms and can be changed per run with
+`--poll-interval-ms <N>` (positive milliseconds, up to 60,000). The setting is
+recorded in the load-generator metadata. To compare intervals against the local
+synthetic backend, build the Release server and load generator, then run
+`python3 scripts/compare_poll_intervals.py`. The script repeats the same fixed
+arrival schedule for 1, 5, 10, 25, and 50 ms, and records client-observed
+scheduled-to-completion latency, dispatch lag, failures, undispatched requests,
+polls and TCP connections per admitted request, server process CPU, and server
+pipeline-stage totals. Its `summary.json` includes per-run data and medians by
+interval. Compare latency and server CPU/request overhead together; the results
+describe this local synthetic workload and do not establish capacity for an
+ONNX model or another machine.
+
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for

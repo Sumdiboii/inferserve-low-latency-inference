@@ -1,0 +1,706 @@
+{
+  "configuration": {
+    "server": "/home/sumedhpimplikar/Desktop/InferServe/build/release/inferserve",
+    "load_generator": "/home/sumedhpimplikar/Desktop/InferServe/build/release/inferserve_load_generator",
+    "output_dir": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-c-poll-interval",
+    "intervals_ms": [
+      1,
+      5,
+      10,
+      25,
+      50
+    ],
+    "requests": 320,
+    "warmup": 20,
+    "rate": 100,
+    "repetitions": 3,
+    "concurrency": 16,
+    "server_workers": 1,
+    "max_batch_size": 8,
+    "max_batch_delay_ms": 25
+  },
+  "comparison": [
+    {
+      "poll_interval_ms": 1,
+      "repetitions": 3,
+      "median_scheduled_to_completion_latency_ms": {
+        "p50": 20.279999999999973,
+        "p95": 30.831999999999994,
+        "p99": 31.057999999999993
+      },
+      "median_server_cpu_percent_of_one_core": 18.35058120571645,
+      "median_client_cpu_percent_of_one_core": 32.917,
+      "median_polling_requests_per_dispatched_request": 15.613333333333333,
+      "median_tcp_connections_per_dispatched_request": 16.613333333333333,
+      "total_failures": 0,
+      "total_undispatched": 0,
+      "median_dispatch_lag_ms_p95": 0.244
+    },
+    {
+      "poll_interval_ms": 5,
+      "repetitions": 3,
+      "median_scheduled_to_completion_latency_ms": {
+        "p50": 23.10200000000009,
+        "p95": 34.705999999999904,
+        "p99": 35.447999999999865
+      },
+      "median_server_cpu_percent_of_one_core": 9.31007264086273,
+      "median_client_cpu_percent_of_one_core": 16.19,
+      "median_polling_requests_per_dispatched_request": 4.996666666666667,
+      "median_tcp_connections_per_dispatched_request": 5.996666666666667,
+      "total_failures": 0,
+      "total_undispatched": 0,
+      "median_dispatch_lag_ms_p95": 0.329
+    },
+    {
+      "poll_interval_ms": 10,
+      "repetitions": 3,
+      "median_scheduled_to_completion_latency_ms": {
+        "p50": 22.088999999999942,
+        "p95": 33.08899999999994,
+        "p99": 33.69200000000001
+      },
+      "median_server_cpu_percent_of_one_core": 6.21905981206799,
+      "median_client_cpu_percent_of_one_core": 10.774,
+      "median_polling_requests_per_dispatched_request": 3.0,
+      "median_tcp_connections_per_dispatched_request": 4.0,
+      "total_failures": 0,
+      "total_undispatched": 0,
+      "median_dispatch_lag_ms_p95": 0.434
+    },
+    {
+      "poll_interval_ms": 25,
+      "repetitions": 3,
+      "median_scheduled_to_completion_latency_ms": {
+        "p50": 27.089999999999975,
+        "p95": 52.73199999999997,
+        "p99": 53.02800000000002
+      },
+      "median_server_cpu_percent_of_one_core": 6.174792472788368,
+      "median_client_cpu_percent_of_one_core": 10.537,
+      "median_polling_requests_per_dispatched_request": 2.3333333333333335,
+      "median_tcp_connections_per_dispatched_request": 3.3333333333333335,
+      "total_failures": 0,
+      "total_undispatched": 0,
+      "median_dispatch_lag_ms_p95": 0.403
+    },
+    {
+      "poll_interval_ms": 50,
+      "repetitions": 3,
+      "median_scheduled_to_completion_latency_ms": {
+        "p50": 51.74499999999989,
+        "p95": 52.40299999999979,
+        "p99": 52.64300000000003
+      },
+      "median_server_cpu_percent_of_one_core": 5.520375309375531,
+      "median_client_cpu_percent_of_one_core": 9.444,
+      "median_polling_requests_per_dispatched_request": 2.0,
+      "median_tcp_connections_per_dispatched_request": 3.0,
+      "total_failures": 0,
+      "total_undispatched": 0,
+      "median_dispatch_lag_ms_p95": 0.299
+    }
+  ],
+  "runs": [
+    {
+      "name": "poll-1ms-run-1",
+      "poll_interval_ms": 1,
+      "repetition": 1,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2154524796642363,
+      "server_cpu_seconds": 0.58,
+      "server_cpu_percent_of_one_core": 18.037896802025344,
+      "client_cpu_percent_of_one_core": 31.195,
+      "load_generator_exit_code": 0,
+      "csv": "poll-1ms-run-1/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.244,
+        "polling_requests": 4684,
+        "tcp_connections": 4984,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 20.349000000000046,
+          "p95": 30.93399999999997,
+          "p99": 31.19900000000007
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 13.725038,
+          "batch_wait": 4515.387007,
+          "dispatch_wait": 13.459302,
+          "execution": 1226.171621
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-5ms-run-1",
+      "poll_interval_ms": 5,
+      "repetition": 1,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2223164262250066,
+      "server_cpu_seconds": 0.3,
+      "server_cpu_percent_of_one_core": 9.31007264086273,
+      "client_cpu_percent_of_one_core": 16.19,
+      "load_generator_exit_code": 0,
+      "csv": "poll-5ms-run-1/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.329,
+        "polling_requests": 1499,
+        "tcp_connections": 1799,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 23.10200000000009,
+          "p95": 34.65299999999979,
+          "p99": 35.447999999999865
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 16.936887,
+          "batch_wait": 4529.677162,
+          "dispatch_wait": 19.67579,
+          "execution": 1228.457239
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-10ms-run-1",
+      "poll_interval_ms": 10,
+      "repetition": 1,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2235144590958953,
+      "server_cpu_seconds": 0.18,
+      "server_cpu_percent_of_one_core": 5.583967507640246,
+      "client_cpu_percent_of_one_core": 9.925,
+      "load_generator_exit_code": 0,
+      "csv": "poll-10ms-run-1/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.434,
+        "polling_requests": 900,
+        "tcp_connections": 1200,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 21.934000000000196,
+          "p95": 32.77799999999979,
+          "p99": 33.69200000000001
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 17.825917,
+          "batch_wait": 4520.193244,
+          "dispatch_wait": 19.494096,
+          "execution": 1234.211277
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-25ms-run-1",
+      "poll_interval_ms": 25,
+      "repetition": 1,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.238975251093507,
+      "server_cpu_seconds": 0.2,
+      "server_cpu_percent_of_one_core": 6.174792472788368,
+      "client_cpu_percent_of_one_core": 11.005,
+      "load_generator_exit_code": 0,
+      "csv": "poll-25ms-run-1/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.457,
+        "polling_requests": 700,
+        "tcp_connections": 1000,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 27.0,
+          "p95": 52.653999999999996,
+          "p99": 52.98400000000004
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 19.374612,
+          "batch_wait": 4521.095057,
+          "dispatch_wait": 25.5533,
+          "execution": 1236.218871
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-50ms-run-1",
+      "poll_interval_ms": 50,
+      "repetition": 1,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2497515310533345,
+      "server_cpu_seconds": 0.17,
+      "server_cpu_percent_of_one_core": 5.231169164028312,
+      "client_cpu_percent_of_one_core": 9.444,
+      "load_generator_exit_code": 0,
+      "csv": "poll-50ms-run-1/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.294,
+        "polling_requests": 600,
+        "tcp_connections": 900,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 51.565000000000055,
+          "p95": 52.25700000000006,
+          "p99": 52.49199999999996
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 26.013566,
+          "batch_wait": 4544.197725,
+          "dispatch_wait": 27.565305,
+          "execution": 1233.166491
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-1ms-run-2",
+      "poll_interval_ms": 1,
+      "repetition": 2,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2151570208370686,
+      "server_cpu_seconds": 0.59,
+      "server_cpu_percent_of_one_core": 18.35058120571645,
+      "client_cpu_percent_of_one_core": 32.917,
+      "load_generator_exit_code": 0,
+      "csv": "poll-1ms-run-2/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.244,
+        "polling_requests": 4690,
+        "tcp_connections": 4990,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 20.279999999999973,
+          "p95": 30.615999999999985,
+          "p99": 30.961000000000013
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 10.603506,
+          "batch_wait": 4511.053719,
+          "dispatch_wait": 14.057615,
+          "execution": 1225.568174
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-5ms-run-2",
+      "poll_interval_ms": 5,
+      "repetition": 2,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2186837042681873,
+      "server_cpu_seconds": 0.29,
+      "server_cpu_percent_of_one_core": 9.0098943122445,
+      "client_cpu_percent_of_one_core": 15.159,
+      "load_generator_exit_code": 0,
+      "csv": "poll-5ms-run-2/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.268,
+        "polling_requests": 1499,
+        "tcp_connections": 1799,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 23.067000000000007,
+          "p95": 34.705999999999904,
+          "p99": 35.077000000000226
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 14.453646,
+          "batch_wait": 4539.88352,
+          "dispatch_wait": 22.827407,
+          "execution": 1230.629846
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-10ms-run-2",
+      "poll_interval_ms": 10,
+      "repetition": 2,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.215920187998563,
+      "server_cpu_seconds": 0.2,
+      "server_cpu_percent_of_one_core": 6.21905981206799,
+      "client_cpu_percent_of_one_core": 10.774,
+      "load_generator_exit_code": 0,
+      "csv": "poll-10ms-run-2/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.418,
+        "polling_requests": 902,
+        "tcp_connections": 1202,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 22.088999999999942,
+          "p95": 33.08899999999994,
+          "p99": 33.66899999999987
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 18.471188,
+          "batch_wait": 4517.893074,
+          "dispatch_wait": 19.391511,
+          "execution": 1240.327316
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-25ms-run-2",
+      "poll_interval_ms": 25,
+      "repetition": 2,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.237963663879782,
+      "server_cpu_seconds": 0.21,
+      "server_cpu_percent_of_one_core": 6.485557646696211,
+      "client_cpu_percent_of_one_core": 10.537,
+      "load_generator_exit_code": 0,
+      "csv": "poll-25ms-run-2/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.35,
+        "polling_requests": 700,
+        "tcp_connections": 1000,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 27.16800000000012,
+          "p95": 52.73199999999997,
+          "p99": 53.077000000000226
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 26.751975,
+          "batch_wait": 4536.177295,
+          "dispatch_wait": 25.642475,
+          "execution": 1230.575355
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-50ms-run-2",
+      "poll_interval_ms": 50,
+      "repetition": 2,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.260647871065885,
+      "server_cpu_seconds": 0.18,
+      "server_cpu_percent_of_one_core": 5.520375309375531,
+      "client_cpu_percent_of_one_core": 9.368,
+      "load_generator_exit_code": 0,
+      "csv": "poll-50ms-run-2/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.437,
+        "polling_requests": 600,
+        "tcp_connections": 900,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 51.74499999999989,
+          "p95": 52.4409999999998,
+          "p99": 52.93100000000004
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 23.058298,
+          "batch_wait": 4533.32367,
+          "dispatch_wait": 25.835526,
+          "execution": 1236.999412
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-1ms-run-3",
+      "poll_interval_ms": 1,
+      "repetition": 3,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2196168317459524,
+      "server_cpu_seconds": 0.63,
+      "server_cpu_percent_of_one_core": 19.56754585788272,
+      "client_cpu_percent_of_one_core": 32.958,
+      "load_generator_exit_code": 0,
+      "csv": "poll-1ms-run-3/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.253,
+        "polling_requests": 4623,
+        "tcp_connections": 4923,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 20.27800000000002,
+          "p95": 30.831999999999994,
+          "p99": 31.057999999999993
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 12.370565,
+          "batch_wait": 4511.509463,
+          "dispatch_wait": 13.08505,
+          "execution": 1223.572305
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-5ms-run-3",
+      "poll_interval_ms": 5,
+      "repetition": 3,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.223274434916675,
+      "server_cpu_seconds": 0.36,
+      "server_cpu_percent_of_one_core": 11.16876664612352,
+      "client_cpu_percent_of_one_core": 18.885,
+      "load_generator_exit_code": 0,
+      "csv": "poll-5ms-run-3/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.388,
+        "polling_requests": 1496,
+        "tcp_connections": 1796,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 23.62200000000007,
+          "p95": 35.29100000000017,
+          "p99": 35.68399999999997
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 19.619034,
+          "batch_wait": 4516.64705,
+          "dispatch_wait": 24.750978,
+          "execution": 1233.821396
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-10ms-run-3",
+      "poll_interval_ms": 10,
+      "repetition": 3,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2220784090459347,
+      "server_cpu_seconds": 0.25,
+      "server_cpu_percent_of_one_core": 7.7589669853510985,
+      "client_cpu_percent_of_one_core": 13.521,
+      "load_generator_exit_code": 0,
+      "csv": "poll-10ms-run-3/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.449,
+        "polling_requests": 900,
+        "tcp_connections": 1200,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 22.329999999999927,
+          "p95": 33.423,
+          "p99": 33.73100000000022
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 24.818167,
+          "batch_wait": 4531.358294,
+          "dispatch_wait": 25.809709,
+          "execution": 1234.010038
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-25ms-run-3",
+      "poll_interval_ms": 25,
+      "repetition": 3,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.241259498987347,
+      "server_cpu_seconds": 0.2,
+      "server_cpu_percent_of_one_core": 6.170440844445968,
+      "client_cpu_percent_of_one_core": 10.461,
+      "load_generator_exit_code": 0,
+      "csv": "poll-25ms-run-3/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.403,
+        "polling_requests": 700,
+        "tcp_connections": 1000,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 27.089999999999975,
+          "p95": 52.733999999999924,
+          "p99": 53.02800000000002
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 19.225957,
+          "batch_wait": 4530.557188,
+          "dispatch_wait": 21.938357,
+          "execution": 1246.138397
+        },
+        "warmup_rows": 20
+      }
+    },
+    {
+      "name": "poll-50ms-run-3",
+      "poll_interval_ms": 50,
+      "repetition": 3,
+      "target_rate_per_second": 100,
+      "requests_including_warmup": 320,
+      "warmup_requests": 20,
+      "load_generator_concurrency": 16,
+      "server_worker_count": 1,
+      "max_batch_size": 8,
+      "max_batch_delay_ms": 25,
+      "wall_duration_seconds": 3.2514272583648562,
+      "server_cpu_seconds": 0.2,
+      "server_cpu_percent_of_one_core": 6.151144839099985,
+      "client_cpu_percent_of_one_core": 10.355,
+      "load_generator_exit_code": 0,
+      "csv": "poll-50ms-run-3/requests.csv",
+      "metrics": {
+        "scheduled_arrivals": 300,
+        "dispatched": 300,
+        "successes": 300,
+        "failures": 0,
+        "undispatched": 0,
+        "dispatch_lag_ms_p95": 0.299,
+        "polling_requests": 600,
+        "tcp_connections": 900,
+        "scheduled_to_completion_latency_ms": {
+          "p50": 51.747000000000014,
+          "p95": 52.40299999999979,
+          "p99": 52.64300000000003
+        },
+        "server_stage_totals_ms": {
+          "queue_wait": 19.944532,
+          "batch_wait": 4547.885856,
+          "dispatch_wait": 22.690397,
+          "execution": 1244.903898
+        },
+        "warmup_rows": 20
+      }
+    }
+  ]
+}
