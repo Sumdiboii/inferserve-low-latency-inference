@@ -32,6 +32,15 @@ independently by both the admission-submission and completion-polling pools;
 the default is four. Closed-loop runs have one outstanding request. Open-loop
 concurrency is configurable from 1 to 64 by the load-generator CLI or the
 experiment-runner `concurrency` field.
+The metadata also reports the effective worker count and upper bounds for
+outstanding admitted inferences, simultaneous HTTP exchanges, and total
+generator work. For open-loop HTTP, with `W = min(concurrency, request_count)`,
+these are respectively `min(request_count, 1,024 + 2W)`,
+`min(request_count, 2W)`, and `min(request_count, 2,048 + 2W)`. The two queue
+capacities are each 1,024. Simulated open-loop work is bounded by
+`min(request_count, 1,024 + W)`, and closed-loop work by one request. These
+limits describe the client executor; server rejection or failure can reduce
+accepted/completed work.
 The sidecar also records open-loop request and completion queue capacities,
 process user and system CPU seconds, and client CPU as a percentage of one core.
 The CSV preserves the historical `actual_send_ms` column and adds

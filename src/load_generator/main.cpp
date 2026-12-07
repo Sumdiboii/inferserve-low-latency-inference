@@ -7,6 +7,7 @@
 #include "performance_stats.hpp"
 #include "traffic_pattern.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstddef>
@@ -245,18 +246,40 @@ int main(int argc, char* argv[])
                                                  : std::optional<double>(arrivals.empty() ? 0.0 : arrivals.back());
         metadata.poisson_seed = poisson_seed;
         metadata.concurrency = concurrency;
+        metadata.effective_worker_count = closed_loop ? (count == 0 ? 0 : 1) :
+            std::min(count, options.open_loop_concurrency);
+        if (closed_loop) {
+            metadata.max_outstanding_generator_requests = count == 0 ? 0 : 1;
+        }
         if (!options.http_host.empty()) {
             metadata.http_host = std::string(options.http_host);
             metadata.http_port = options.http_port;
             metadata.completion_polling_interval_ms =
                 inferserve::load_generator::kHttpCompletionPollingInterval.count();
+            if (closed_loop) {
+                metadata.max_outstanding_admitted_inferences = count == 0 ? 0 : 1;
+                metadata.max_concurrent_http_exchanges = count == 0 ? 0 : 1;
+            }
         }
         if (!closed_loop) {
             metadata.concurrency = options.open_loop_concurrency;
             metadata.pending_request_queue_capacity =
                 inferserve::load_generator::kOpenLoopPendingRequestCapacity;
-            metadata.pending_completion_queue_capacity =
-                inferserve::load_generator::kOpenLoopPendingCompletionCapacity;
+            const std::size_t workers = *metadata.effective_worker_count;
+            if (options.http_host.empty()) {
+                metadata.max_outstanding_generator_requests = std::min(
+                    count, inferserve::load_generator::kOpenLoopPendingRequestCapacity + workers);
+            } else {
+                metadata.pending_completion_queue_capacity =
+                    inferserve::load_generator::kOpenLoopPendingCompletionCapacity;
+                metadata.completion_worker_count = workers;
+                metadata.max_outstanding_admitted_inferences = std::min(
+                    count, inferserve::load_generator::kOpenLoopPendingCompletionCapacity + (2 * workers));
+                metadata.max_concurrent_http_exchanges = std::min(count, 2 * workers);
+                metadata.max_outstanding_generator_requests = std::min(
+                    count, inferserve::load_generator::kOpenLoopPendingRequestCapacity +
+                               inferserve::load_generator::kOpenLoopPendingCompletionCapacity + (2 * workers));
+            }
         }
         inferserve::load_generator::collect_benchmark_environment_start(metadata);
 
@@ -325,6 +348,30 @@ int main(int argc, char* argv[])
         const auto performance =
             inferserve::load_generator::calculate_performance_statistics(records, options.warmup_count);
         std::cout << "performance statistics:\n";
+        std::cout << "load-generator limits: configured concurrency="
+                  << (metadata.concurrency.has_value() ? std::to_string(*metadata.concurrency) : "n/a")
+                  << ", effective submission/callback workers=" << *metadata.effective_worker_count;
+        if (metadata.completion_worker_count.has_value()) {
+            std::cout << ", completion workers=" << *metadata.completion_worker_count;
+        }
+        if (metadata.pending_request_queue_capacity.has_value()) {
+            std::cout << ", pending request queue=" << *metadata.pending_request_queue_capacity;
+        }
+        if (metadata.pending_completion_queue_capacity.has_value()) {
+            std::cout << ", pending completion queue=" << *metadata.pending_completion_queue_capacity;
+        }
+        if (metadata.max_outstanding_admitted_inferences.has_value()) {
+            std::cout << ", max outstanding admitted inferences="
+                      << *metadata.max_outstanding_admitted_inferences;
+        }
+        if (metadata.max_concurrent_http_exchanges.has_value()) {
+            std::cout << ", max concurrent HTTP exchanges=" << *metadata.max_concurrent_http_exchanges;
+        }
+        if (metadata.max_outstanding_generator_requests.has_value()) {
+            std::cout << ", max outstanding generator requests="
+                      << *metadata.max_outstanding_generator_requests;
+        }
+        std::cout << '\n';
         std::cout << "scheduled arrivals: " << records.size() << " total, "
                   << performance.scheduled_requests << " measured; dispatched/callback starts: "
                   << performance.callbacks_started

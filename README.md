@@ -373,8 +373,11 @@ confusing admission with completed inference.
 
 - **Open-loop:** fixed-rate arrivals are scheduled independently of earlier
   completions. By default, four load-generator workers start request callbacks;
-  `--concurrency` changes this count. When all workers are busy, callback
-  dispatch can lag the schedule before HTTP transport begins.
+  `--concurrency` changes this count (up to 64). The effective worker count is
+  the smaller of configured concurrency and total request count. HTTP mode uses
+  that many submission workers and completion pollers. Each bounded queue holds
+  at most 1,024 entries; the CLI summary and metadata show queue and in-flight
+  limits for each run.
 - **Closed-loop:** one request is outstanding at a time. The next request is
   scheduled only after the previous request's completion result is observed.
   Its effective offered rate therefore falls when latency rises.
@@ -396,7 +399,8 @@ confusing admission with completed inference.
 | Callback start lag | `callback_start_ms - scheduled_arrival_ms` (also preserved as `actual_send_ms` for compatibility). It measures load-generator callback scheduling delay. |
 | Socket-send lag | `socket_send_ms - scheduled_arrival_ms`, timestamped immediately before the first HTTP POST `send()` syscall. It includes callback delay, DNS, and connect; it records a client send attempt, not server receipt. |
 | Client CPU | User and system CPU seconds plus total CPU as a percentage of one core, reported in run output and metadata when the platform exposes process CPU accounting. |
-| Queue saturation | Per-run counts for arrivals dropped by the bounded request queue and submissions that waited for space in the bounded completion queue. Both capacities are included in output and metadata. |
+| Queue and in-flight limits | HTTP open-loop mode has at most `min(request_count, 1,024 + 2W)` outstanding admitted inferences and `min(request_count, 2W)` active HTTP exchanges, where `W = min(concurrency, request_count)`. Total executor work is at most `min(request_count, 2,048 + 2W)`. Simulated open-loop work is bounded by `min(request_count, 1,024 + W)`; closed-loop has at most one outstanding request. The output and metadata report the effective limits and both queue capacities. |
+| Queue saturation | Per-run counts for arrivals dropped by the bounded request queue and submissions that waited for space in the bounded completion queue. |
 | Success | A request whose completion result reports successful inference. HTTP 202 alone means admission. |
 | Rejection/failure | HTTP rejection, terminal failure, or other unsuccessful result recorded separately from successful throughput. |
 | Undispatched | A request never sent by the load generator, for example because its pending client queue was full. |

@@ -150,6 +150,21 @@ and checked when interpreting throughput. In closed-loop mode, one request is se
 completed before the next is scheduled, so its effective offered rate falls as
 completion latency rises. The two modes are not rate-matched workloads.
 
+The CLI summary and metadata state the effective bounds. Let `W` be the
+effective worker count (`min(--concurrency, request_count)`). Open-loop HTTP
+uses `W` submission workers and `W` completion pollers. Its pending request and
+pending completion queues each hold at most 1,024 entries. The theoretical
+upper bound on outstanding admitted inferences is
+`min(request_count, 1,024 + 2W)`: queued completion tasks, active pollers, and
+submissions waiting for completion-queue space. At most `min(request_count,
+2W)` HTTP exchanges are active concurrently. Total executor work in flight,
+including unsent arrivals, is at most `min(request_count, 2,048 + 2W)`.
+Open-loop simulated traffic uses one pending queue and `W` callbacks, giving a
+total outstanding-work bound of `min(request_count, 1,024 + W)`. Closed-loop
+traffic has at most one outstanding request. These are generator-side upper
+bounds; server admission limits and failures can reduce the number actually
+accepted or completed.
+
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the
 queueing and tail latency that an independently scheduled client observes.

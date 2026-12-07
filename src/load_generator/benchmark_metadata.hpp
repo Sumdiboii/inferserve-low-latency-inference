@@ -27,8 +27,13 @@ struct BenchmarkMetadata {
     std::optional<double> scheduled_duration_seconds;
     std::optional<std::uint64_t> poisson_seed;
     std::optional<std::size_t> concurrency;
+    std::optional<std::size_t> effective_worker_count;
+    std::optional<std::size_t> completion_worker_count;
     std::optional<std::size_t> pending_request_queue_capacity;
     std::optional<std::size_t> pending_completion_queue_capacity;
+    std::optional<std::size_t> max_outstanding_admitted_inferences;
+    std::optional<std::size_t> max_concurrent_http_exchanges;
+    std::optional<std::size_t> max_outstanding_generator_requests;
     std::optional<double> client_user_cpu_seconds;
     std::optional<double> client_system_cpu_seconds;
     std::optional<double> client_cpu_percent_of_one_core;
