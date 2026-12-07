@@ -145,6 +145,18 @@ artifacts alone establish a causal saturation threshold; in particular, Phase
 10.3's higher-rate latency variability should not be read as proof of a
 throughput plateau.
 
+### Capacity claims
+
+A target request rate describes offered load. Do not present it as server
+capacity unless the open-loop generator maintained its schedule, all failures
+and undispatched requests were recorded, and client-side evidence shows that
+the generator was not the limiting component. Assess callback-start and
+socket-send lag, client CPU, queue saturation, and the independent calibration
+at comparable rates. When evidence is incomplete or indicates client or
+endpoint pressure, report the achieved results as observations under the stated
+offered load. See the capacity-claim evidence and interpretation in
+[`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
 New summaries produced by `scripts/run_experiment.py` contain absolute `csv`
 and `metadata` paths because the runner resolves the output directory. Those
 paths are metadata only; plotting still consumes the CSV files supplied on the

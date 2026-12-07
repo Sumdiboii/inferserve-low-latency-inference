@@ -212,6 +212,29 @@ shape, arrival process, batching policy, queue capacities, worker settings,
 backend choice, model details when applicable, hardware/software environment,
 and measurement definitions.
 
+### When a result can support a capacity claim
+
+A higher target rate is an offered-load setting; it is not a server capacity
+measurement by itself. A capacity claim requires an open-loop run that
+maintains its scheduled arrivals, records every failure and undispatched
+arrival, and includes enough client-side evidence to show the load generator
+was not limiting the result. Review callback-start and socket-send lag, client
+CPU, queue saturation, and the independent load-generator calibration at a
+comparable request rate. Report the target rate, actual dispatch/completion
+counts, failures, and the evidence used to rule out client saturation together.
+If any of those measurements are absent or indicate client scheduling lag,
+client CPU saturation, endpoint pressure, or queue overflow, describe the
+result as an observation at that offered load rather than server capacity.
+
+Under this rule, the current experiments do not establish InferServe capacity.
+The independent calibration gives a clean baseline through 500 requests/s;
+at 1,000 requests/s the endpoint harness approached one CPU core, at 2,000
+requests/s callback starts fell behind the schedule, and at 4,000 requests/s
+the client queue filled. The older in-server sweeps do not show a stable
+throughput plateau, and their archived measurements lack some of the evidence
+needed to attribute a limit to the server. Their rates remain workload
+observations, not capacity estimates.
+
 The Phase 10 CSV and sidecars do not export a batch-size distribution or a
 per-request batch identifier, so batch aggregation cannot be verified from
 those artifacts. Phase 10.3 showed increased latency and dispatch-lag

@@ -650,6 +650,20 @@ or went undispatched. These local synthetic-backend results support retaining
 capacity. Method, full per-run data, and reproduction instructions are in
 [`phase-c-poll-interval/RESULTS.md`](experiment-results/phase-c-poll-interval/RESULTS.md).
 
+### Phase C.7 — capacity-claim evidence
+
+Higher target rates are reported as offered load, not server capacity, unless
+the open-loop schedule was maintained, every failure and undispatched request
+was recorded, and client-side evidence rules out the generator as the limit.
+That evidence includes callback and socket-send lag, client CPU, queue
+saturation, and independent generator calibration at comparable rates. The
+current calibration supports a clean baseline through 500 requests/sec, but
+does not isolate the generator or endpoint at higher rates; existing in-server
+sweeps also do not establish a stable throughput plateau. Therefore, none of
+the current results is presented as an InferServe capacity figure. The
+reporting rule and supporting evidence are documented in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ### Consolidated interpretation
 
 InferServe's experiments show that queueing and batching policy can dominate
