@@ -53,6 +53,7 @@ def read_csv_metrics(path: Path, warmup_count: int) -> dict[str, Any]:
         rows = list(csv.DictReader(stream))
     measured = [row for row in rows if row.get("warmup", "false").lower() != "true"]
     successes = [row for row in measured if row.get("success", "false").lower() == "true"]
+    dispatched = sum(row.get("dispatched", "true").lower() == "true" for row in measured)
     latencies = [
         float(row["completion_ms"]) - float(row["scheduled_arrival_ms"])
         for row in successes
@@ -63,9 +64,9 @@ def read_csv_metrics(path: Path, warmup_count: int) -> dict[str, Any]:
 
     return {
         "scheduled_arrivals": len(measured),
-        "dispatched": sum(row.get("dispatched", "true").lower() == "true" for row in measured),
+        "dispatched": dispatched,
         "successes": len(successes),
-        "failures": len(measured) - len(successes),
+        "failures": dispatched - len(successes),
         "undispatched": sum(row.get("dispatched", "true").lower() != "true" for row in measured),
         "dispatch_lag_ms_p95": percentile(
             [float(row["dispatch_lag_ms"]) for row in measured if row.get("dispatch_lag_ms")], 0.95

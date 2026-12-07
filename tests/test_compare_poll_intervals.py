@@ -20,6 +20,9 @@ class PollIntervalComparisonTest(unittest.TestCase):
             {"warmup": "false", "success": "true", "dispatched": "true",
              "completion_ms": "35", "scheduled_arrival_ms": "10", "polling_request_count": "5",
              "tcp_connection_count": "6", "dispatch_lag_ms": "2"},
+            {"warmup": "false", "success": "false", "dispatched": "true",
+             "completion_ms": "40", "scheduled_arrival_ms": "15", "polling_request_count": "2",
+             "tcp_connection_count": "3", "dispatch_lag_ms": "3"},
             {"warmup": "false", "success": "false", "dispatched": "false",
              "completion_ms": "", "scheduled_arrival_ms": "20", "polling_request_count": "0",
              "tcp_connection_count": "0", "dispatch_lag_ms": ""},
@@ -32,13 +35,13 @@ class PollIntervalComparisonTest(unittest.TestCase):
                 writer.writerows(rows)
             metrics = read_csv_metrics(path, warmup_count=1)
 
-        self.assertEqual(metrics["scheduled_arrivals"], 2)
-        self.assertEqual(metrics["dispatched"], 1)
+        self.assertEqual(metrics["scheduled_arrivals"], 3)
+        self.assertEqual(metrics["dispatched"], 2)
         self.assertEqual(metrics["undispatched"], 1)
         self.assertEqual(metrics["failures"], 1)
-        self.assertEqual(metrics["polling_requests"], 5)
+        self.assertEqual(metrics["polling_requests"], 7)
         self.assertEqual(metrics["scheduled_to_completion_latency_ms"]["p50"], 25.0)
-        self.assertEqual(metrics["dispatch_lag_ms_p95"], 2.0)
+        self.assertEqual(metrics["dispatch_lag_ms_p95"], 3.0)
 
     def test_percentile_empty_input_is_undefined(self):
         self.assertIsNone(percentile([], 0.95))
