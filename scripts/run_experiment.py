@@ -112,6 +112,9 @@ def server_configuration_for_run(
     max_batch_delay_ms = server.get("max_batch_delay_ms")
     if isinstance(max_batch_delay_ms, bool) or not isinstance(max_batch_delay_ms, int) or max_batch_delay_ms < 0:
         raise ValueError(f"run '{run_name}': server 'max_batch_delay_ms' must be a non-negative integer")
+    worker_count = server.get("worker_count", 1)
+    if isinstance(worker_count, bool) or not isinstance(worker_count, int) or worker_count < 1:
+        raise ValueError(f"run '{run_name}': server 'worker_count' must be a positive integer")
 
     return {
         "backend": backend,
@@ -121,6 +124,16 @@ def server_configuration_for_run(
         "model_sha256": model_sha256,
         "max_batch_size": max_batch_size,
         "max_batch_delay_ms": max_batch_delay_ms,
+        "worker_count": worker_count,
+        "onnx_session_options": (
+            {
+                "intra_op_num_threads": 1,
+                "inter_op_num_threads": 1,
+                "execution_mode": "sequential",
+            }
+            if backend == "onnx"
+            else None
+        ),
     }
 
 

@@ -91,7 +91,7 @@ speedup.
 | Backpressure and rejection | Invalid input, queue-full admission, and shutdown are explicit outcomes; dispatch overflow becomes a terminal queue-full failure. |
 | Dynamic batching | Requests with compatible input shapes are grouped up to the configured maximum; the delay starts when the first request enters a batch. |
 | Batch dispatch | A bounded dispatch queue separates batch formation from execution. |
-| Worker pool | A worker pool drains dispatched batches and invokes one shared backend instance. |
+| Worker pool | A configurable worker pool (default 1) drains dispatched batches and invokes one shared backend instance; `--worker-count` sets its size. |
 | Backend abstraction | The same runtime can use controlled synthetic work or real ONNX Runtime CPU inference. |
 | HTTP server | A thin adapter accepts `/infer` requests and exposes completion through `/results/{request_id}`. |
 | Independent load generation | Fixed-rate, burst, and Poisson patterns are available; fixed-rate is the Phase 10 open-loop workload. |
@@ -165,7 +165,7 @@ The implementation details and design boundaries are documented in
 | Admission | Validate and accept work | Admission queue capacity is 1024; accepted work is separate from in-flight execution | [`request_admission.hpp`](include/inferserve/request_admission.hpp) |
 | Dynamic batcher | Build compatible batches | Delay begins with the first request; zero delay drains immediately | [`batcher.hpp`](include/inferserve/batcher.hpp) |
 | Dispatch queue | Buffer formed batches | Bounded handoff between batching and execution | [`batch_dispatch_queue.hpp`](include/inferserve/batch_dispatch_queue.hpp) |
-| Worker pool | Execute dispatched batches | Runtime starts one worker and shares one backend instance | [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp), [`server_runtime.cpp`](src/server_runtime.cpp) |
+| Worker pool | Execute dispatched batches | Runtime shares one backend instance across the configured worker count (default 1) | [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp), [`server_runtime.cpp`](src/server_runtime.cpp) |
 | Backend interface | Define inference ownership | Scheduling is outside the backend; `infer()` receives a complete batch | [`backend.hpp`](include/inferserve/backend.hpp) |
 | Synthetic backend | Controlled non-model work | Useful for queueing experiments; it must not be presented as model inference | [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp) |
 | ONNX Runtime backend | Real CPU model execution | Pinned ONNX Runtime 1.20.1, one shared session, dynamic batch packing/scattering | [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) |
@@ -279,6 +279,7 @@ The server accepts a positional port and these options:
 | `[port]` | `8080` | Listen on all interfaces. `0` asks the OS for an ephemeral port. |
 | `--backend synthetic\|onnx` | `synthetic` | Select the backend. |
 | `--model <path>` | empty | Required for ONNX; invalid with Synthetic. |
+| `--worker-count <N>` | `1` | Positive number of inference workers sharing the selected backend. |
 | `--max-batch-size <N>` | `32` | Positive maximum batch size, capped by backend/runtime limits. |
 | `--max-batch-delay-ms <N>` | `0` | Non-negative wait after the first request enters a batch. |
 
@@ -347,9 +348,10 @@ no fixed offered-rate argument.
 
 ## Internal design and implementation
 
-The server runtime constructs the backend, starts the batcher and one-worker
-pool, runs the HTTP adapter, then stops admission and drains processing during
-shutdown. The key modules are:
+The server runtime loads the backend, starts the batcher and a worker pool,
+runs the HTTP adapter, then stops admission and drains processing during
+shutdown. `--worker-count <N>` configures the inference pool and defaults to
+1. The key modules are:
 
 | Area | Implementation | Notes |
 | --- | --- | --- |
@@ -686,6 +688,8 @@ Checked-in configurations are available for:
 - [`phase-10-release-1ms-open-vs-closed-decoupled.json`](experiments/phase-10-release-1ms-open-vs-closed-decoupled.json)
 - [`phase-11-batching-disabled.json`](experiments/phase-11-batching-disabled.json)
 - [`phase-11-batching-enabled.json`](experiments/phase-11-batching-enabled.json)
+- [`phase-b-worker-scaling-5000.json`](experiments/phase-b-worker-scaling-5000.json)
+- [`phase-b-worker-scaling.json`](experiments/phase-b-worker-scaling.json)
 
 The runner supports `--load-generator` and `--output-dir` overrides. Newly
 generated summaries contain absolute `csv` and `metadata` path strings because
@@ -697,12 +701,25 @@ Each open-loop run may set `concurrency` from 1 to 64; it sets the worker count
 for both HTTP admission submission and completion polling. Omitted values use
 the default of four. Closed-loop traffic remains one outstanding request.
 HTTP experiment configurations should also declare a `server` object with
-`backend`, `max_batch_size`, and `max_batch_delay_ms`; ONNX runs additionally
-declare `model`, and may record the server `executable`. Model and executable
-paths are resolved from the repository root and hashed into metadata. These
-are declared settings: the runner does not launch or verify the server
-process. Legacy HTTP configurations without this object warn and retain null
-server metadata.
+`backend`, `max_batch_size`, `max_batch_delay_ms`, and optional `worker_count`
+(default 1); ONNX runs additionally declare `model`, and may record the server
+`executable`. Worker count and the ONNX session's fixed intra-op/inter-op
+thread counts and sequential execution mode are written to metadata. Model and
+executable paths are resolved from the repository root and hashed into
+metadata. These are declared settings: the runner does not launch or verify the
+server process. Legacy HTTP configurations without this object warn and
+retain null server metadata.
+
+The worker-count scaling experiment is defined in
+[`phase-b-worker-scaling.json`](experiments/phase-b-worker-scaling.json). It
+holds the ONNX model, batch size, offered request rate, and load-generator
+concurrency constant while varying inference workers from 1 to 8. Start the
+matching server process with each declared worker count and port before
+running that named configuration. The ONNX backend currently serializes calls
+to its shared session, so these measurements describe worker count around the
+serialized backend path and do not claim concurrent ONNX execution.
+Measured results, interpretation, and the incomplete higher-load probe are in
+[`phase-b-worker-scaling/RESULTS.md`](experiment-results/phase-b-worker-scaling/RESULTS.md).
 
 ### 4. Generate plots and inspect artifacts
 
@@ -735,7 +752,14 @@ experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
 benchmark previously completed for batch sizes 1 and 3 with output checksum
 `3850.000000`; its one-run latency sample is recorded in
 [`benchmarks/README.md`](benchmarks/README.md). That microbenchmark is a smoke
-measurement and should not be treated as a portable performance baseline.
+measurement and should not be treated as a portable performance baseline. The
+current configured test inventory discovers 138 CTest cases; the 2026-12-03
+result predates the latest concurrency test additions and is not a pass claim
+for all 138 cases.
+The focused concurrency tests also passed under ThreadSanitizer after the
+backend serialization and atomic shutdown-flag changes. The ONNX Runtime
+binary is not sanitizer-instrumented, so this does not validate its internal
+allocator accesses.
 
 Run the full configured test suite with:
 
@@ -763,8 +787,8 @@ model timing. The relevant variables are:
 - **Queueing:** bounded admission and dispatch queues make pressure visible.
 - **Batching:** waiting can increase batch opportunity while adding completion
   latency.
-- **Concurrency:** the server uses a worker pool over one shared backend; the
-  current runtime starts one worker.
+- **Concurrency:** `--worker-count` controls the inference pool over one shared
+  backend; it defaults to one worker.
 - **Throughput:** the reported value is successful completed work per measured
   client completion window.
 - **Tail latency:** p95 and p99 expose queueing and scheduling variability that
@@ -794,7 +818,7 @@ claims about production performance or superiority over other serving systems.
 | Bounded queues | Backpressure is explicit and memory growth is bounded. | Requests can be rejected or become terminal queue-full failures under pressure. |
 | Dynamic batching | Compatible requests can share one backend call. | Waiting for a batch can increase completion latency; archived runs lack batch composition, while new CSVs export actual batch size. |
 | Separate dispatch queue | Decouples batch formation from worker execution. | Adds another bounded queue and another overload boundary. |
-| Worker pool with one shared backend | Avoids duplicate model/session ownership and keeps scheduling separate from inference. | Backend concurrency must be safe, and the current runtime uses one worker. |
+| Worker pool with one shared backend | Avoids duplicate model/session ownership and keeps scheduling separate from inference. | Backend concurrency must be safe; ONNX calls are currently serialized by a backend mutex, so extra inference workers do not run ONNX session calls in parallel. |
 | Backend abstraction | Synthetic and ONNX behavior can use the same serving path. | Synthetic work is not evidence of model performance. |
 | Separate open-loop generator | Preserves independently scheduled arrivals for overload and tail-latency studies. | Client scheduling and transport still contribute to observed measurements. |
 | Closed-loop mode | Makes completion-coupled behavior explicit for coordinated-omission study. | Its effective offered rate changes with latency and cannot be rate-matched by the existing mode. |

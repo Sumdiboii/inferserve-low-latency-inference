@@ -34,6 +34,20 @@ bool parse_server_options(int argc, char* argv[], ServerOptions& options, std::s
                 return false;
             }
             options.model_path = argv[index];
+        } else if (argument == "--worker-count") {
+            if (++index >= argc) {
+                error = "--worker-count requires a value";
+                return false;
+            }
+            std::size_t worker_count = 0;
+            const std::string_view value(argv[index]);
+            const auto [end, parse_error] =
+                std::from_chars(value.data(), value.data() + value.size(), worker_count);
+            if (parse_error != std::errc{} || end != value.data() + value.size() || worker_count == 0) {
+                error = "worker count must be a positive integer";
+                return false;
+            }
+            options.worker_count = worker_count;
         } else if (argument == "--max-batch-size") {
             if (++index >= argc) {
                 error = "--max-batch-size requires a value";

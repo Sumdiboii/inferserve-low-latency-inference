@@ -182,22 +182,25 @@ may normalize them to relative paths for portability without changing results.
 
 ## Backend ownership and concurrency
 
-The worker pool uses one shared backend instance. `BatchWorkerPool` borrows a
-`Backend&`; the owner constructs and loads the backend before starting the pool,
-keeps it alive until the pool has shut down and joined, and destroys it
-afterward. The pool does not own, clone, or initialize separate backend
-instances. Since workers call `infer()` concurrently on that shared instance,
-every implementation must either support concurrent inference or synchronize
-inside `infer()`. `load()` is completed before workers start.
+The worker pool uses one shared backend instance. Its count is configurable
+with the server's `--worker-count` option and defaults to one.
+`BatchWorkerPool` borrows a `Backend&`; the owner constructs and loads the
+backend before starting the pool, keeps it alive until the pool has shut down
+and joined, and destroys it afterward. The pool does not own, clone, or
+initialize separate backend instances. Since workers call `infer()`
+concurrently on that shared instance, every implementation must either support
+concurrent inference or synchronize inside `infer()`. `load()` is completed
+before workers start.
 
-Phase 6.3 retains one shared `Ort::Session` for the worker pool. The project
-pins ONNX Runtime 1.20.1, and this backend creates default `SessionOptions`
-without registering another execution provider, so the session uses the CPU
-execution provider. In the pinned source, the provider API documents
-`ConcurrentRunSupported()` as the concurrent `InferenceSession::Run()`
-capability and defaults it to `true`; `CPUExecutionProvider` does not override
-that method and therefore inherits the concurrent capability. This is the
-version- and provider-specific contract behind the shared-session decision.
+Phase 6.3 retains one shared `Ort::Session` for the worker pool, with backend
+calls serialized by a mutex. The project pins ONNX Runtime 1.20.1, and this
+backend creates default `SessionOptions` without registering another execution
+provider, so the session uses the CPU execution provider. In the pinned source,
+the provider API documents `ConcurrentRunSupported()` as the concurrent
+`InferenceSession::Run()` capability and defaults it to `true`;
+`CPUExecutionProvider` does not override that method. That source contract
+permits concurrent use, but the packaged binary's TSan reports led us to keep
+calls serialized pending stronger runtime evidence.
 [ONNX Runtime 1.20.1 execution-provider interface](https://github.com/microsoft/onnxruntime/blob/v1.20.1/include/onnxruntime/core/framework/execution_provider.h)
 and [CPU execution provider declaration](https://github.com/microsoft/onnxruntime/blob/v1.20.1/onnxruntime/core/providers/cpu/cpu_execution_provider.h).
 
@@ -211,29 +214,51 @@ thread pools and allocator; multiple sessions can therefore multiply these
 resources. Shared/global thread pools and allocators exist, but require
 additional environment configuration. [ONNX Runtime C API overview](https://onnxruntime.ai/docs/get-started/with-c.html).
 
-The trade-off is one session concurrency domain: the selected provider and any
-custom operators must honor safe concurrent execution. A future non-CPU
-provider or custom operator must be checked against its own concurrency
-contract before reuse with this policy. The backend's current per-call tensors,
-buffers, and `RunOptions` are local to each invocation. Per-session intra-op
-and inter-op thread settings remain a separate tuning concern; with multiple
-sessions, their pools would need coordinated sizing to avoid oversubscribing
-worker threads. [ONNX Runtime thread management](https://onnxruntime.ai/docs/performance/tune-performance/threading.html).
+The pinned ONNX Runtime CPU provider's source contract permits concurrent
+session calls, but the packaged binary is not TSan-instrumented. TSan reported
+conflicting allocator accesses from concurrent `Run()` calls inside that
+binary, so the backend now serializes ONNX Runtime work and `Ort::Value`
+cleanup with a mutex. This is a conservative safety choice; it does not
+establish that the library itself has a race. A future instrumented ONNX
+Runtime build or provider-specific evidence can justify revisiting the lock.
+After adding this serialization and making the server shutdown flag atomic,
+the focused concurrency tests passed under ThreadSanitizer on the development
+host. This validates the instrumented InferServe call paths covered by those
+tests; it cannot inspect races inside the uninstrumented ONNX Runtime binary.
+Per-session intra-op and inter-op thread settings remain a separate tuning
+concern; with multiple sessions, their pools would need coordinated sizing to
+avoid oversubscribing worker threads. [ONNX Runtime thread management](https://onnxruntime.ai/docs/performance/tune-performance/threading.html).
 
 The ONNX Runtime session uses sequential graph execution with intra-op and
-inter-op thread counts set to 1. The default session would otherwise let ONNX
-Runtime select intra-op parallelism, while the worker pool can make up to its
-configured worker count of concurrent `infer()` calls on the shared session.
-Limiting per-inference parallelism reduces the risk of multiplying CPU
-parallelism across those calls. This is an initial policy, not an optimal
-setting for every model or CPU; revisit it with measurements before tuning.
+inter-op thread counts set to 1. The backend mutex currently allows only one
+ONNX Runtime call at a time even when the worker pool has multiple workers.
+The synthetic backend and non-ONNX portions of the pipeline can still exercise
+worker concurrency. Scaling measurements should account for this serialized
+ONNX path; revisit the mutex only after sanitizer-compatible concurrency
+evidence is available.
 
 The existing `SyntheticBackend` has immutable configuration and uses only
-call-local results, so sharing it is safe. The worker-pool concurrency test
-exercises concurrent calls through one backend instance. The shared-session
-decision applies to the pinned default CPU provider; additional providers and
-custom operators require their own concurrency review. Worker-count and
-intra-op/inter-op tuning remain future work.
+call-local results, so sharing it is safe. Tests exercise concurrent calls
+through one synthetic backend and concurrent callers of one loaded
+`OnnxRuntimeBackend` session, checking the results returned to each caller;
+the backend mutex serializes ONNX Runtime work. The worker-pool tests also
+verify concurrent success completion, conversion of backend exceptions to
+terminal failures, queue draining, and completion of in-flight work during
+shutdown. Additional providers and custom operators require their own
+concurrency review. Worker scaling and intra-op/inter-op tuning remain
+measurement work.
+
+The worker-scaling experiment varies the inference pool size while holding
+ONNX Runtime intra-op and inter-op thread counts at 1 and execution mode
+sequential. Because the backend serializes work around the shared session,
+worker-count scaling is measured as an end-to-end server property and is not
+interpreted as parallel ONNX execution. The measured 5,000 and 10,000
+requests/s workloads stayed close to offered goodput for all tested worker
+counts, so they did not reveal a throughput saturation point. Higher worker
+counts had lower median p95 latency in these runs, but p50 stayed nearly flat
+and p99 changed less. See the
+[`Phase B worker-scaling results`](../experiment-results/phase-b-worker-scaling/RESULTS.md)
+for the full table and the incomplete 20,000 requests/s probe.
 
 The `OnnxRuntimeBackend` uses the pinned ONNX Runtime CPU 1.20.1 package and
 owns one environment and one session for its lifetime. `load()` inspects one

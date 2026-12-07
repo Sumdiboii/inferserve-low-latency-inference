@@ -17,9 +17,40 @@ TEST(ServerOptions, DefaultsToSyntheticBackendAndExistingPort)
 
     ASSERT_TRUE(parse_server_options(1, argv, options, error));
     EXPECT_EQ(options.backend, ServerBackend::Synthetic);
+    EXPECT_EQ(options.worker_count, 1U);
     EXPECT_EQ(options.port, 8080);
     EXPECT_EQ(options.max_batch_size, 32U);
     EXPECT_TRUE(options.model_path.empty());
+}
+
+TEST(ServerOptions, ParsesPositiveWorkerCount)
+{
+    char executable[] = "inferserve";
+    char option[] = "--worker-count";
+    char count[] = "4";
+    char* argv[] = {executable, option, count};
+    ServerOptions options;
+    std::string error;
+
+    ASSERT_TRUE(parse_server_options(3, argv, options, error));
+    EXPECT_EQ(options.worker_count, 4U);
+}
+
+TEST(ServerOptions, RejectsInvalidWorkerCount)
+{
+    char executable[] = "inferserve";
+    char option[] = "--worker-count";
+    char zero[] = "0";
+    char* zero_argv[] = {executable, option, zero};
+    ServerOptions options;
+    std::string error;
+
+    EXPECT_FALSE(parse_server_options(3, zero_argv, options, error));
+    EXPECT_NE(error.find("positive integer"), std::string::npos);
+
+    char* missing_argv[] = {executable, option};
+    EXPECT_FALSE(parse_server_options(2, missing_argv, options, error));
+    EXPECT_NE(error.find("requires a value"), std::string::npos);
 }
 
 TEST(ServerOptions, PreservesPositionalPort)

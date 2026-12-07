@@ -5,6 +5,8 @@
 
 #include <charconv>
 #include <csignal>
+#include <atomic>
+#include <cerrno>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -12,11 +14,15 @@
 
 namespace {
 
-volatile std::sig_atomic_t shutdown_requested = 0;
+static_assert(std::atomic<bool>::is_always_lock_free,
+              "signal handler shutdown flag must use lock-free atomics");
+std::atomic<bool> shutdown_requested{false};
 
 void request_shutdown(int)
 {
-    shutdown_requested = 1;
+    const int saved_errno = errno;
+    shutdown_requested.store(true, std::memory_order_relaxed);
+    errno = saved_errno;
 }
 
 }  // namespace
@@ -28,8 +34,8 @@ namespace {
 void print_usage()
 {
     std::cerr << "Usage:\n"
-                 "  inferserve [port] [--backend synthetic|onnx] [--model <path>] [--max-batch-size <N>] [--max-batch-delay-ms <N>]\n"
-                 "  inferserve --backend onnx --model <path> [--max-batch-size <N>] [--max-batch-delay-ms <N>] [port]\n";
+                 "  inferserve [port] [--backend synthetic|onnx] [--model <path>] [--worker-count <N>] [--max-batch-size <N>] [--max-batch-delay-ms <N>]\n"
+                 "  inferserve --backend onnx --model <path> [--worker-count <N>] [--max-batch-size <N>] [--max-batch-delay-ms <N>] [port]\n";
 }
 
 }  // namespace
@@ -55,7 +61,7 @@ int main(int argc, char* argv[])
                                            ? static_cast<inferserve::Backend&>(onnx_backend)
                                            : static_cast<inferserve::Backend&>(synthetic_backend);
         inferserve::ServerRuntime server(backend, options.port, options.max_batch_size,
-                                         options.max_batch_delay);
+                                         options.max_batch_delay, options.worker_count);
         if (std::signal(SIGINT, request_shutdown) == SIG_ERR ||
             std::signal(SIGTERM, request_shutdown) == SIG_ERR) {
             std::cerr << "Failed to register shutdown signal handlers\n";

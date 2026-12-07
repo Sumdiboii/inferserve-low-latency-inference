@@ -11,6 +11,8 @@
 #include <inferserve/synthetic_backend.hpp>
 
 #include <algorithm>
+#include <array>
+#include <barrier>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -330,6 +332,50 @@ TEST(OnnxRuntimeBackend, PacksAndScattersDynamicBatchInRequestOrder)
     ASSERT_EQ(results.size(), batch.size());
     for (std::size_t index = 0; index < batch.size(); ++index) {
         EXPECT_EQ(results[index], batch[index]);
+    }
+}
+
+TEST(OnnxRuntimeBackend, SupportsConcurrentInferenceOnOneSharedSession)
+{
+    OnnxRuntimeBackend backend(INFERSERVE_TEST_DYNAMIC_BATCH_MODEL_PATH);
+    backend.load();
+
+    constexpr std::size_t thread_count = 8;
+    constexpr std::size_t iterations_per_thread = 32;
+    std::barrier start_line(static_cast<std::ptrdiff_t>(thread_count));
+    std::array<std::exception_ptr, thread_count> failures{};
+    std::vector<std::thread> callers;
+    callers.reserve(thread_count);
+
+    for (std::size_t thread_index = 0; thread_index < thread_count; ++thread_index) {
+        callers.emplace_back([&, thread_index] {
+            const Data input{static_cast<float>(thread_index), -static_cast<float>(thread_index)};
+            try {
+                start_line.arrive_and_wait();
+                for (std::size_t iteration = 0; iteration < iterations_per_thread; ++iteration) {
+                    const InferenceResults results = backend.infer(Batch{input});
+                    if (results != InferenceResults{input}) {
+                        throw std::runtime_error("concurrent ONNX inference returned incorrect output");
+                    }
+                }
+            } catch (...) {
+                failures[thread_index] = std::current_exception();
+            }
+        });
+    }
+
+    for (std::thread& caller : callers) {
+        caller.join();
+    }
+
+    for (const std::exception_ptr& failure : failures) {
+        if (failure != nullptr) {
+            try {
+                std::rethrow_exception(failure);
+            } catch (const std::exception& error) {
+                ADD_FAILURE() << error.what();
+            }
+        }
     }
 }
 
@@ -1035,6 +1081,32 @@ TEST(BatchWorkerPool, ConfiguredWorkersProcessBatchesConcurrently)
         EXPECT_EQ(response.id, RequestId(index + 1));
         EXPECT_EQ(response.status, Status::Success);
         EXPECT_EQ(response.output, Data({static_cast<float>(index + 1)}));
+    }
+}
+
+TEST(BatchWorkerPool, BackendFailuresCompleteRequestsAndWorkersContinue)
+{
+    BatchDispatchQueue dispatch_queue(2);
+    ThrowingBackend backend;
+    BatchWorkerPool workers(dispatch_queue, backend, 2);
+    std::vector<std::future<Response>> responses;
+
+    for (std::uint64_t id = 30; id < 32; ++id) {
+        BatchDispatchQueue::RequestBatch batch;
+        Request request(RequestId(id), Data{static_cast<float>(id)});
+        responses.push_back(request.get_future());
+        batch.push_back(std::move(request));
+        ASSERT_TRUE(dispatch_queue.try_push(std::move(batch)));
+    }
+
+    workers.start();
+    workers.shutdown();
+    workers.join();
+
+    for (std::size_t index = 0; index < responses.size(); ++index) {
+        const Response response = responses[index].get();
+        EXPECT_EQ(response.id, RequestId(index + 30));
+        EXPECT_EQ(response.status, Status::BackendError);
     }
 }
 
