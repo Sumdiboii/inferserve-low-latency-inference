@@ -173,6 +173,20 @@ polling request; an unsuccessful connect is not counted as an established
 connection. The admission POST's established connection is included in the
 connection count.
 
+Persistent HTTP connections were evaluated and are not enabled in the current
+transport. The server sends `Connection: close`, handles one request per client
+socket, and releases its HTTP worker after closing that socket. Reusing a
+socket across the admission POST and completion polls would require a
+multi-request connection handler on the server. Keeping that handler blocked
+while a client waits between 10 ms polls could occupy one of the server's four
+HTTP workers for the full inference duration and reduce admission capacity.
+The connection-count and end-to-end latency metrics make this cost visible,
+but this implementation has no keep-alive mode, so it does not claim a
+measured latency or server-load improvement from persistence. Revisit after
+the HTTP layer can process persistent connections without dedicating a worker
+to an idle socket, and compare both client-observed latency and server load at
+the same offered schedule.
+
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the
 queueing and tail latency that an independently scheduled client observes.

@@ -173,6 +173,7 @@ TEST(HttpServer, RegistersHealthAndInferenceEndpoints)
 
     const std::string health = get_response(server.port(), "GET /health?check=1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     EXPECT_NE(health.find("HTTP/1.1 200 OK"), std::string::npos);
+    EXPECT_NE(health.find("Connection: close"), std::string::npos);
     EXPECT_NE(health.find("{\"status\":\"ok\"}"), std::string::npos);
 
     const std::string body = "{\"input\":[1.5,-2,3]}";
