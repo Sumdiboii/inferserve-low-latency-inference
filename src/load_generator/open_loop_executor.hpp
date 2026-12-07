@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,6 +32,8 @@ struct RequestResult {
     std::optional<std::uint64_t> server_dispatch_wait_ns;
     std::optional<std::uint64_t> server_execution_ns;
     std::optional<std::chrono::steady_clock::time_point> socket_send;
+    std::size_t polling_request_count = 0;
+    std::size_t tcp_connection_count = 0;
 
     RequestResult(bool is_success = true, int status = 0, std::string message = {},
                   bool was_dispatched = true, bool had_terminal_failure = false,
@@ -40,13 +43,16 @@ struct RequestResult {
                   std::optional<std::uint64_t> batch_wait_ns = std::nullopt,
                   std::optional<std::uint64_t> dispatch_wait_ns = std::nullopt,
                   std::optional<std::uint64_t> execution_ns = std::nullopt,
-                  bool was_completion_result_missing = false)
+                  bool was_completion_result_missing = false,
+                  std::size_t polls = 0,
+                  std::size_t tcp_connections = 0)
         : success(is_success), http_status(status), error(std::move(message)),
           dispatched(was_dispatched), terminal_failure(had_terminal_failure),
           completion_result_missing(was_completion_result_missing),
           http_acknowledged(was_http_acknowledged), server_batch_size(batch_size),
           server_queue_wait_ns(queue_wait_ns), server_batch_wait_ns(batch_wait_ns),
-          server_dispatch_wait_ns(dispatch_wait_ns), server_execution_ns(execution_ns)
+          server_dispatch_wait_ns(dispatch_wait_ns), server_execution_ns(execution_ns),
+          polling_request_count(polls), tcp_connection_count(tcp_connections)
     {
     }
 };
@@ -84,12 +90,19 @@ struct RequestSubmission {
     RequestResult result;
     std::function<RequestResult()> await_completion;
     std::optional<std::chrono::steady_clock::time_point> socket_send;
+    struct Metrics {
+        std::size_t polling_requests = 0;
+        std::size_t tcp_connections = 0;
+    };
+    std::shared_ptr<Metrics> metrics;
 
     RequestSubmission() = default;
 
     RequestSubmission(RequestResult request_result, std::function<RequestResult()> completion = {},
-                      std::optional<std::chrono::steady_clock::time_point> send_time = std::nullopt)
-        : result(std::move(request_result)), await_completion(std::move(completion)), socket_send(send_time)
+                      std::optional<std::chrono::steady_clock::time_point> send_time = std::nullopt,
+                      std::shared_ptr<Metrics> transport_metrics = {})
+        : result(std::move(request_result)), await_completion(std::move(completion)), socket_send(send_time),
+          metrics(std::move(transport_metrics))
     {
     }
 };

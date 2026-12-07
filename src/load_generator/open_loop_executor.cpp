@@ -207,6 +207,10 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
                     completion_available.notify_one();
                 } else {
                     const auto completion = Clock::now();
+                    if (submission.metrics) {
+                        submission.result.polling_request_count = submission.metrics->polling_requests;
+                        submission.result.tcp_connection_count = submission.metrics->tcp_connections;
+                    }
                     records[request.index] = RequestTimestamps{
                         request.index, schedule_start, request.scheduled_arrival, actual_send, completion,
                         std::move(submission.result), submission.socket_send};
@@ -251,6 +255,12 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
             } catch (...) {
                 callback_errors[task.request.index] = std::current_exception();
                 result = RequestResult{false, 0, "request completion callback failed"};
+            }
+            result.http_acknowledged =
+                result.http_acknowledged || task.submission.result.http_acknowledged;
+            if (task.submission.metrics) {
+                result.polling_request_count = task.submission.metrics->polling_requests;
+                result.tcp_connection_count = task.submission.metrics->tcp_connections;
             }
             const auto completion = Clock::now();
             records[task.request.index] = RequestTimestamps{

@@ -26,9 +26,9 @@ TEST(CsvExport, WritesStableHeaderValuesAndRequestOrder)
     write_records_csv(output, records);
 
     EXPECT_EQ(output.str(),
-              "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,completion_result_missing,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns,callback_start_ms,socket_send_ms,http_acknowledged,pending_request_queue_saturated,pending_completion_queue_saturated\n"
-              "9,10.000,12.000,15.000,2.000,,true,,false,true,false,false,,,,,12.000,,false,false,false\n"
-              "2,20.000,25.000,30.000,5.000,,true,,false,true,false,false,,,,,25.000,,false,false,false\n");
+              "request_index,scheduled_arrival_ms,actual_send_ms,completion_ms,dispatch_lag_ms,http_status,success,error,warmup,dispatched,terminal_failure,completion_result_missing,server_batch_size,server_queue_wait_ns,server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns,callback_start_ms,socket_send_ms,http_acknowledged,pending_request_queue_saturated,pending_completion_queue_saturated,polling_request_count,tcp_connection_count\n"
+              "9,10.000,12.000,15.000,2.000,,true,,false,true,false,false,,,,,,12.000,,false,false,false,0,0\n"
+              "2,20.000,25.000,30.000,5.000,,true,,false,true,false,false,,,,,,25.000,,false,false,false,0,0\n");
 }
 
 TEST(CsvExport, ExportsServerBatchAndStageMeasurements)
@@ -103,8 +103,8 @@ TEST(CsvExport, MarksWarmupPrefixAndPreservesEveryRow)
     write_records_csv(output, records, 1);
 
     EXPECT_NE(output.str().find("0,0.000"), std::string::npos);
-    EXPECT_NE(output.str().find(",true,true,false,false,,,,,\n"), std::string::npos);
-    EXPECT_NE(output.str().find(",false,true,false,false,,,,,\n"), std::string::npos);
+    EXPECT_NE(output.str().find(",true,true,false,false,,,,,,"), std::string::npos);
+    EXPECT_NE(output.str().find(",false,true,false,false,,,,,,"), std::string::npos);
     EXPECT_NE(output.str().find("2,20.000"), std::string::npos);
 }
 

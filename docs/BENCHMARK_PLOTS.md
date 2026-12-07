@@ -47,6 +47,12 @@ The CSV preserves the historical `actual_send_ms` column and adds
 `callback_start_ms` (the callback start represented by that legacy column),
 `socket_send_ms` (immediately before the first POST `send()` syscall),
 `http_acknowledged`, and per-request request/completion queue saturation flags.
+Each request row also includes `polling_request_count` (GET requests fully sent
+to `/results/{id}`) and `tcp_connection_count` (successfully established TCP
+connections for the admission POST and completion polls). Run summaries show
+both totals and their averages per HTTP 202 admission. A failed connection is
+not counted as established; a poll whose GET could not be fully sent is not
+counted as a polling request.
 The socket timestamp is a client send attempt; it does not prove server receipt.
 Run summaries report scheduled arrivals, callback starts, POST send attempts,
 HTTP 202 admissions, failures, undispatched arrivals, and queue saturation.

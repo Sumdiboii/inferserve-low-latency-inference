@@ -29,6 +29,10 @@ struct PerformanceStatistics {
     std::size_t socket_send_attempts = 0;
     std::size_t completed_requests = 0;
     std::size_t successful_http_acknowledgements = 0;
+    std::size_t total_polling_requests = 0;
+    std::size_t total_tcp_connections = 0;
+    std::optional<double> polling_requests_per_admitted_inference;
+    std::optional<double> tcp_connections_per_admitted_inference;
     std::size_t pending_request_queue_saturations = 0;
     std::size_t pending_completion_queue_saturations = 0;
     RequestFailureCounts failures;

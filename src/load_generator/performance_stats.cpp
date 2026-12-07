@@ -65,6 +65,8 @@ PerformanceStatistics calculate_performance_statistics(
     latency_samples_ms.reserve(statistics.scheduled_requests);
     std::vector<double> callback_lag_samples_ms;
     std::vector<double> socket_send_lag_samples_ms;
+    std::size_t admitted_polling_requests = 0;
+    std::size_t admitted_tcp_connections = 0;
     bool has_measured_request = false;
 
     for (const RequestTimestamps& record : records) {
@@ -88,6 +90,8 @@ PerformanceStatistics calculate_performance_statistics(
 
         statistics.pending_request_queue_saturations += record.pending_request_queue_saturated;
         statistics.pending_completion_queue_saturations += record.pending_completion_queue_saturated;
+        statistics.total_polling_requests += record.result.polling_request_count;
+        statistics.total_tcp_connections += record.result.tcp_connection_count;
 
         if (!record.result.dispatched) {
             ++statistics.failures.undispatched;
@@ -114,6 +118,8 @@ PerformanceStatistics calculate_performance_statistics(
         has_http_attempt = has_http_attempt || has_http_result(record.result);
         if (is_successful_http_acknowledgement(record.result)) {
             ++statistics.successful_http_acknowledgements;
+            admitted_polling_requests += record.result.polling_request_count;
+            admitted_tcp_connections += record.result.tcp_connection_count;
         }
         if (!record.result.success) {
             if (record.result.completion_result_missing) {
@@ -136,6 +142,13 @@ PerformanceStatistics calculate_performance_statistics(
     }
     if (!socket_send_lag_samples_ms.empty()) {
         statistics.socket_send_lag_ms = summarize_latencies(std::move(socket_send_lag_samples_ms));
+    }
+    if (statistics.successful_http_acknowledgements > 0) {
+        const double admitted = static_cast<double>(statistics.successful_http_acknowledgements);
+        statistics.polling_requests_per_admitted_inference =
+            static_cast<double>(admitted_polling_requests) / admitted;
+        statistics.tcp_connections_per_admitted_inference =
+            static_cast<double>(admitted_tcp_connections) / admitted;
     }
 
     if (statistics.scheduled_requests >= 2) {

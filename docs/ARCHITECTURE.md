@@ -165,6 +165,14 @@ traffic has at most one outstanding request. These are generator-side upper
 bounds; server admission limits and failures can reduce the number actually
 accepted or completed.
 
+For HTTP runs, each CSV row records the count of fully sent completion GETs
+and successfully established TCP connections attributed to that inference
+request. The summary reports totals and averages per HTTP 202 admission. A
+poll attempt that fails before its GET is fully sent is not counted as a
+polling request; an unsuccessful connect is not counted as an established
+connection. The admission POST's established connection is included in the
+connection count.
+
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the
 queueing and tail latency that an independently scheduled client observes.

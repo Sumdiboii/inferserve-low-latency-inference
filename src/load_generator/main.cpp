@@ -377,6 +377,21 @@ int main(int argc, char* argv[])
                   << performance.callbacks_started
                   << "; socket-send attempts: " << performance.socket_send_attempts
                   << "; HTTP admissions (202): " << performance.successful_http_acknowledgements << '\n';
+        std::cout << "HTTP transport counts: polling GET requests=" << performance.total_polling_requests
+                  << "; established TCP connections=" << performance.total_tcp_connections
+                  << "; per admitted inference polls=";
+        if (performance.polling_requests_per_admitted_inference.has_value()) {
+            std::cout << *performance.polling_requests_per_admitted_inference;
+        } else {
+            std::cout << "n/a";
+        }
+        std::cout << "; connections=";
+        if (performance.tcp_connections_per_admitted_inference.has_value()) {
+            std::cout << *performance.tcp_connections_per_admitted_inference;
+        } else {
+            std::cout << "n/a";
+        }
+        std::cout << '\n';
         std::cout << "undispatched arrivals: " << performance.failures.undispatched
                   << "; failed requests: "
                   << (performance.failures.failed + performance.failures.rejected +

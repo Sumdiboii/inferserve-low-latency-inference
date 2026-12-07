@@ -401,6 +401,7 @@ confusing admission with completed inference.
 | Client CPU | User and system CPU seconds plus total CPU as a percentage of one core, reported in run output and metadata when the platform exposes process CPU accounting. |
 | Queue and in-flight limits | HTTP open-loop mode has at most `min(request_count, 1,024 + 2W)` outstanding admitted inferences and `min(request_count, 2W)` active HTTP exchanges, where `W = min(concurrency, request_count)`. Total executor work is at most `min(request_count, 2,048 + 2W)`. Simulated open-loop work is bounded by `min(request_count, 1,024 + W)`; closed-loop has at most one outstanding request. The output and metadata report the effective limits and both queue capacities. |
 | Queue saturation | Per-run counts for arrivals dropped by the bounded request queue and submissions that waited for space in the bounded completion queue. |
+| Polling and connections | Per-request CSV counts of fully sent completion GET requests and established TCP connections, plus run totals and averages per HTTP 202 admission. A failed connection does not count as established; a GET not fully sent does not count as a poll request. |
 | Success | A request whose completion result reports successful inference. HTTP 202 alone means admission. |
 | Rejection/failure | HTTP rejection, terminal failure, or other unsuccessful result recorded separately from successful throughput. |
 | Undispatched | A request never sent by the load generator, for example because its pending client queue was full. |
