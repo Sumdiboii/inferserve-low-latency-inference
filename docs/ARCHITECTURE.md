@@ -173,19 +173,19 @@ polling request; an unsuccessful connect is not counted as an established
 connection. The admission POST's established connection is included in the
 connection count.
 
-Persistent HTTP connections were evaluated and are not enabled in the current
-transport. The server sends `Connection: close`, handles one request per client
-socket, and releases its HTTP worker after closing that socket. Reusing a
-socket across the admission POST and completion polls would require a
-multi-request connection handler on the server. Keeping that handler blocked
-while a client waits between 10 ms polls could occupy one of the server's four
-HTTP workers for the full inference duration and reduce admission capacity.
-The connection-count and end-to-end latency metrics make this cost visible,
-but this implementation has no keep-alive mode, so it does not claim a
-measured latency or server-load improvement from persistence. Revisit after
-the HTTP layer can process persistent connections without dedicating a worker
-to an idle socket, and compare both client-observed latency and server load at
-the same offered schedule.
+Persistent HTTP connections are not enabled. The transport and server currently
+close each socket after one request. The real-MLP polling comparison measured
+about 2.1 TCP connections per inference at both 1 ms and 10 ms polling, with
+about 1.1 completion polls per inference. This is a measured baseline, not an
+estimate of the gain from reuse: no persistent-connection candidate was run.
+The server uses four client workers, each of which handles one accepted socket
+until that request finishes. A keep-alive loop that waits for the next request
+on the same socket would hold a worker while the client waits between
+completion polls. That can reduce admission capacity and would confound a
+transport-only comparison. Defer a reuse benchmark until the HTTP layer can
+service idle persistent sockets without pinning a client worker; then compare
+latency, connections, polling, server CPU, and inference-stage timings under
+the same real-model schedule.
 
 This difference is the coordinated-omission mechanism: a completion-coupled
 client does not issue arrivals during a slow interval and can under-sample the

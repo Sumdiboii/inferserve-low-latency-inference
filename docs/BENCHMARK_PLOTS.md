@@ -130,6 +130,13 @@ pair. Its summary includes latency and goodput differences, client/server CPU,
 stage timings, failures, and batch histograms. See the measured comparison at
 [`../experiment-results/phase-d-worker-scaling/RESULTS.md`](../experiment-results/phase-d-worker-scaling/RESULTS.md).
 
+The current close-per-request HTTP transport established about 2.1 TCP
+connections per inference in the real-MLP polling runs. Persistent connections
+were assessed but not benchmarked: the current server would keep one of its
+four HTTP workers occupied while a persistent client waits between polls.
+The measured baseline and the reason to defer a keep-alive comparison are in
+[`../experiment-results/phase-d-connection-reuse/RESULTS.md`](../experiment-results/phase-d-connection-reuse/RESULTS.md).
+
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for
