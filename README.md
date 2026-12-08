@@ -891,6 +891,15 @@ benefit from it. The five paired runs, batch-size histogram, stage timings,
 and reproduction command are in
 [`phase-d-batching/RESULTS.md`](experiment-results/phase-d-batching/RESULTS.md).
 
+A paired worker-count comparison on this MLP found no throughput gain from
+two or four workers while ONNX session calls remain serialized: median
+goodput was 2,000.229, 1,999.742, and 1,995.715 requests/s for one, two, and
+four workers. The lower p95/p99 medians with extra workers were inconsistent
+across pairs, so one worker remains the supported setting for this model and
+workload. The configuration, paired ranges, metadata, and reproduction command
+are in
+[`phase-d-worker-scaling/RESULTS.md`](experiment-results/phase-d-worker-scaling/RESULTS.md).
+
 ## Technology stack
 
 | Technology | Role | Why it matters here |

@@ -122,6 +122,14 @@ batch-size histograms, p50/p95/p99, goodput, server/client CPU, and mean server
 stage times. See the checked-in MLP result at
 [`../experiment-results/phase-d-batching/RESULTS.md`](../experiment-results/phase-d-batching/RESULTS.md).
 
+Worker scaling can be compared with
+`python3 scripts/compare_worker_counts.py --worker-counts 1,2,4`. The runner
+holds the MLP, batch-size-one policy, ONNX threads, workload, polling interval,
+and client concurrency fixed, and randomizes worker-count order within each
+pair. Its summary includes latency and goodput differences, client/server CPU,
+stage timings, failures, and batch histograms. See the measured comparison at
+[`../experiment-results/phase-d-worker-scaling/RESULTS.md`](../experiment-results/phase-d-worker-scaling/RESULTS.md).
+
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for

@@ -125,7 +125,11 @@ if(BUILD_TESTING)
         COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_compare_batching.py
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
-
+    add_test(
+        NAME python_worker_count_comparison_tests
+        COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_compare_worker_counts.py
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 
