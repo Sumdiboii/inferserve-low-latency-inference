@@ -70,8 +70,11 @@ int main(int argc, char** argv)
         std::vector<Timings> samples;
         samples.reserve(iterations);
         double output_checksum = 0.0;
-        backend.set_timing_callback([&samples](const Timings& timing) {
-            samples.push_back(timing);
+        bool collect_timings = false;
+        backend.set_timing_callback([&samples, &collect_timings](const Timings& timing) {
+            if (collect_timings) {
+                samples.push_back(timing);
+            }
         });
 
         for (std::size_t index = 0; index < warmup; ++index) {
@@ -82,6 +85,7 @@ int main(int argc, char** argv)
                 }
             }
         }
+        collect_timings = true;
         for (std::size_t index = 0; index < iterations; ++index) {
             const inferserve::InferenceResults outputs = backend.infer(batch);
             for (const inferserve::Data& output : outputs) {

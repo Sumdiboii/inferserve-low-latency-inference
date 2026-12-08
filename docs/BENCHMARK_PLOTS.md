@@ -145,6 +145,12 @@ count, and output CSV path. The five-run MLP profile and allocation-count
 limitations are recorded in
 [`../experiment-results/phase-d-backend-profile/RESULTS.md`](../experiment-results/phase-d-backend-profile/RESULTS.md).
 
+The `inferserve_completion_registry_profile` target measures the production
+`CompletionRegistry::record_pending` method with 0, 256, 1,024, and 4,096
+unexpired terminal records. It emits per-call samples and randomizes condition
+order across repetitions. Its measured scaling and reproduction command are
+in [`../experiment-results/phase-d-registry-profile/RESULTS.md`](../experiment-results/phase-d-registry-profile/RESULTS.md).
+
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for

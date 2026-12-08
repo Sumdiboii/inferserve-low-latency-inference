@@ -25,16 +25,16 @@ minimum and maximum of those per-run means.
 
 | Stage | Median mean per call | Run range | Median per-call p50 | Median per-call p95 |
 | --- | ---: | ---: | ---: | ---: |
-| Input pack | 0.0280 us | 0.0230–0.0404 us | 0.027 us | 0.030 us |
-| ONNX Runtime call | 4.8337 us | 4.7359–9.2288 us | 4.742 us | 5.214 us |
-| Output validation and scatter | 0.1169 us | 0.1084–0.3017 us | 0.111 us | 0.135 us |
-| Total backend call | 4.9927 us | 4.8819–9.5899 us | 4.895 us | 5.386 us |
+| Input pack | 0.0249 us | 0.0236–0.0345 us | 0.023 us | 0.031 us |
+| ONNX Runtime call | 4.9799 us | 4.8994–7.9704 us | 4.759 us | 5.455 us |
+| Output validation and scatter | 0.1102 us | 0.1094–0.2306 us | 0.104 us | 0.135 us |
+| Total backend call | 5.1272 us | 5.0482–8.2530 us | 4.899 us | 5.620 us |
 
 For this small batch-size-one fixture, the median ONNX Runtime interval
-accounted for about 97% of the sum of the three median stage means. Two runs
-were substantially slower than the other three, and the host was not pinned;
+accounted for about 97% of the sum of the three median stage means. One run
+was substantially slower than the other four, and the host was not pinned;
 the run ranges show this machine-load variability. The median per-call p50s
-for the ONNX Runtime call varied from 4.679 to 11.522 us across runs. Input
+for the ONNX Runtime call varied from 4.703 to 5.169 us across runs. Input
 packing and output scattering are small relative to the typical total, but
 their sub-microsecond durations are close enough to timing instrumentation
 cost that their exact percentages should not be over-read. This profile gives

@@ -212,6 +212,35 @@ shape, arrival process, batching policy, queue capacities, worker settings,
 backend choice, model details when applicable, hardware/software environment,
 and measurement definitions.
 
+### Phase D performance evidence
+
+Phase D adds a frozen, non-Identity `MatMul -> Relu -> MatMul` MLP fixture and
+repeated local measurements. On this small model, 1 ms completion polling
+lowered median client-observed p95 by about 7.8 ms and p99 by about 7.7 ms
+compared with 10 ms polling across five paired runs, with a small increase in
+client and server CPU. That is a polling-detection improvement, not faster
+model execution. Batch size 8 with a 5 ms delay formed large batches but
+increased latency and slightly reduced goodput. One, two, and four workers
+showed no repeatable throughput gain while the shared ONNX session is
+serialized. Full methods, raw data, and limits are linked from
+[`docs/BENCHMARK_PLOTS.md`](./BENCHMARK_PLOTS.md).
+
+The direct backend profile finds input packing and output scattering small
+beside the ONNX Runtime call for this fixture; its very short timings are
+instrumentation-sensitive and do not justify buffer reuse. The registry
+microprofile does show a size-dependent admission cost: `record_pending()`
+measured about 1.87 us at 4,096 retained terminal records, where its
+terminal-order search runs under the registry mutex. This is a focused method
+profile, not a measured end-to-end throughput gain or loss. Persistent
+connection reuse remains deferred and unbenchmarked because the current
+connection handler would occupy one of four HTTP workers while waiting for
+another request.
+
+These experiments establish behavior only for one small CPU model, one host,
+short fixed workloads, and the stated runtime settings. They do not establish
+general model performance, a server-capacity limit, or a production serving
+comparison.
+
 ### When a result can support a capacity claim
 
 A higher target rate is an offered-load setting; it is not a server capacity

@@ -79,9 +79,11 @@ terminal status and measurement diagnostics rather than returning inference
 outputs by design: `/infer` acknowledges admission, and `/results/{id}` reports
 completion and server-stage diagnostics. Numerical output correctness is tested
 at the backend boundary against reference data; serializing model outputs over
-HTTP is outside this prototype's measurement API. The archived Phase 10 numbers
-are local observations, not proof of production capacity or a general batching
-speedup.
+HTTP is outside this prototype's measurement API. Phase 10's archived
+measurements and Phase D's real-ONNX comparisons are local observations. Phase
+D adds one frozen, small MLP fixture; it is not a representative production
+model, and its results do not establish production capacity, cross-machine
+performance, or general batching speedup.
 
 ## Key capabilities
 
@@ -97,7 +99,7 @@ speedup.
 | Independent load generation | Fixed-rate, burst, and Poisson patterns are available; fixed-rate is the Phase 10 open-loop workload. |
 | Decoupled HTTP open-loop execution | Admission submission and terminal completion polling use separate worker pools; `--concurrency` controls each pool (default 4, maximum 64). |
 | Closed-loop generation | A one-outstanding-request mode waits for completion before scheduling the next request. |
-| Benchmark automation | JSON configurations, three repetitions per named configuration, warmup exclusion, summaries, and sidecars are handled by the existing runner. |
+| Benchmark automation | JSON configurations, configurable repetitions (three by default in the general runner), warmup exclusion, summaries, and sidecars are handled by the existing runner. |
 | Evidence artifacts | Raw request CSVs, environment metadata, summaries, SVG plots, and experiment reports remain inspectable. |
 
 ## Architecture
@@ -195,10 +197,10 @@ MatMul` with dimensions `128 -> 256 -> 128`; it uses fixed deterministic
 weights and is a systems test fixture, not a trained model or an accuracy
 benchmark. Its graph and reference-data details are in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-The built-in HTTP load generator currently sends a two-value input, so it
-cannot generate valid requests for this 128-value fixture; use a client that
-sends the documented input shape until the generator supports configurable
-payloads.
+The HTTP load generator supports configurable input sizes from 1 to 4,096
+values with `--input-size`; the Phase D MLP comparisons use 128. The values
+are deterministic synthetic inputs for exercising the serving path, not a
+representative application workload.
 
 The HTTP server binds to loopback by default. Its transport is local,
 synchronous request/response communication from the load generator's
@@ -901,14 +903,24 @@ are in
 [`phase-d-worker-scaling/RESULTS.md`](experiment-results/phase-d-worker-scaling/RESULTS.md).
 
 A direct backend profile on the same MLP measured input packing at a median
-0.028 us per call, ONNX Runtime at 4.834 us, and output validation/scattering
-at 0.117 us across five runs. Two runs were slower, so these values are a
-small-host profile, not a stable latency claim. The visible C++ path creates six explicit
-`std::vector` backing buffers for each batch-size-one call; ONNX Runtime's
-internal allocations are not included in that count. The current measurements
-do not justify buffer reuse for this small model. Raw samples and the profile
-command are in
+0.025 us per call, the ONNX Runtime call at 4.980 us, and output
+validation/scattering at 0.110 us across five runs. One run was substantially
+slower, so these isolated microsecond values are not a stable latency claim.
+Concurrent HTTP comparisons report longer backend-stage means under load; the
+direct profile is not comparable to those server timings. The visible C++ path
+creates six explicit `std::vector` backing buffers for each batch-size-one
+call; ONNX Runtime's internal allocations are not included in that count. The
+current measurements do not justify buffer reuse for this small model. Raw
+samples and the profile command are in
 [`phase-d-backend-profile/RESULTS.md`](experiment-results/phase-d-backend-profile/RESULTS.md).
+
+The completion-registry profile found that `record_pending()` grows from a
+median mean of 54 ns with no retained terminal results to 1.87 us at the
+runtime's 4,096-record capacity. The current search through terminal order
+scales with retained entries and runs under the registry mutex. This identifies
+a focused optimization candidate; it is a method-level profile, not an
+end-to-end throughput claim. Raw samples and reproduction details are in
+[`phase-d-registry-profile/RESULTS.md`](experiment-results/phase-d-registry-profile/RESULTS.md).
 
 ## Technology stack
 
@@ -960,19 +972,22 @@ command are in
   did not establish a clear throughput plateau or definitive saturation point.
 - Phase 10.4 is a mechanism-level coordinated-omission comparison, not a
   rate-matched causal quantification.
-- The optional profiling phase was skipped because the environment's
-  `perf_event_paranoid=4` restriction prevented perf-based hotspot profiling;
-  lightweight process monitoring did not establish CPU hotspots.
-- Results are short local experiments with three repetitions and are sensitive
-  to machine load, scheduler timing, model choice, and runtime configuration.
+- System-wide `perf` sampling was unavailable in the environment because of
+  `perf_event_paranoid=4`. Phase D instead added direct in-code stage timing
+  and a completion-registry method profile; these are focused profiles, not a
+  system-wide CPU or allocator profile.
+- Phase 10 measurements use three repetitions; Phase D comparisons use five
+  paired repetitions except the three-run baseline. Runs are short, share one
+  host between client and server, and remain sensitive to machine load,
+  scheduler timing, model choice, and runtime configuration.
 
 ## Roadmap
 
 | Status | Scope |
 | --- | --- |
 | Completed | Serving-systems prototype: request lifecycle, bounded admission/dispatch, dynamic batching, ONNX Runtime CPU, HTTP completion polling, and open-/closed-loop load generation. |
-| Completed | Measurement and evidence: per-request outcomes and server-stage timings, reproducible experiment configurations and metadata, plus a controlled batching comparison with its observed limitations. |
-| Optional / not required for project scope | Profiling and broader model/backend studies; the current identity-model experiments examine serving mechanics, not real-model performance or general capacity. |
+| Completed | Phase D performance evidence: frozen non-Identity MLP baseline, repeated polling/batching/worker comparisons, and focused backend and completion-registry profiles with raw artifacts. Results include one supported client-visible polling-tail improvement; batching and worker scaling showed no gain for this fixture. |
+| Deferred | Persistent HTTP connection reuse is documented but not benchmarked because the current server would pin one of its four HTTP workers while a client waits between polls. Broader models, backends, and workload/hardware combinations remain future work. |
 | Out of scope | Distributed serving, orchestration, autoscaling, and production deployment features. |
 
 ## AI disclosure

@@ -83,6 +83,16 @@ if(INFERSERVE_BUILD_SERVER)
         inferserve_sanitizers
         inferserve_onnxruntime
     )
+
+    add_executable(inferserve_completion_registry_profile
+        benchmarks/completion_registry_admission_profile.cpp
+        src/completion_registry.cpp
+    )
+    target_include_directories(inferserve_completion_registry_profile PRIVATE include)
+    target_link_libraries(inferserve_completion_registry_profile PRIVATE
+        inferserve_warnings
+        inferserve_sanitizers
+    )
 endif()
 
 add_executable(inferserve_load_generator
