@@ -13,6 +13,31 @@ from scripts.run_experiment import (
 
 
 class ExperimentRunnerTest(unittest.TestCase):
+    def test_builds_load_generator_command_with_polling_interval(self):
+        command = build_load_generator_command(
+            Path("loadgen"),
+            {
+                "name": "latency-tuned",
+                "pattern": "fixed-rate",
+                "count": 1100,
+                "rate": 500,
+                "poll_interval_ms": 1,
+            },
+            Path("requests.csv"),
+        )
+        interval_index = command.index("--poll-interval-ms")
+        self.assertEqual(command[interval_index + 1], "1")
+
+    def test_rejects_invalid_configured_polling_interval(self):
+        for interval in (0, 60_001, True):
+            with self.subTest(interval=interval), self.assertRaisesRegex(ValueError, "poll_interval_ms"):
+                build_load_generator_command(
+                    Path("loadgen"),
+                    {"name": "bad-poll", "pattern": "burst", "count": 1,
+                     "poll_interval_ms": interval},
+                    Path("requests.csv"),
+                )
+
     def make_fake_load_generator(self, directory: Path) -> Path:
         executable = directory / "fake_load_generator.py"
         executable.write_text(

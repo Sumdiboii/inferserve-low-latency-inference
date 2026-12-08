@@ -20,6 +20,9 @@ UTC start time, compiler, C++ standard, and OS. When run through
 and `server_configuration` record the declared backend, model and SHA-256,
 server executable and SHA-256, build type when declared, maximum batch size,
 and maximum batch delay.
+Experiment run entries can set `poll_interval_ms` (1–60,000); the runner passes
+it to the load generator and the generated metadata records the effective
+polling interval.
 The server configuration also records the inference worker count (default 1).
 For ONNX runs it records the currently fixed session settings: intra-op and
 inter-op thread counts of 1 and sequential execution mode.
@@ -109,6 +112,15 @@ included, and observed difference ranges (not confidence intervals). Compare
 latency and CPU/request overhead together. The real-MLP 1 ms versus 10 ms
 comparison and raw results are recorded in
 [`../experiment-results/phase-d-poll-interval/RESULTS.md`](../experiment-results/phase-d-poll-interval/RESULTS.md).
+
+For a paired real-model batching comparison, run
+`python3 scripts/compare_batching.py --conditions 1:0,8:5` with Release server
+and load-generator binaries. Each `size:delay` condition uses the same model,
+arrival rate, polling interval, worker count, and client concurrency; condition
+order is randomized within repetitions. The generated summary reports actual
+batch-size histograms, p50/p95/p99, goodput, server/client CPU, and mean server
+stage times. See the checked-in MLP result at
+[`../experiment-results/phase-d-batching/RESULTS.md`](../experiment-results/phase-d-batching/RESULTS.md).
 
 ## Metric interpretation
 

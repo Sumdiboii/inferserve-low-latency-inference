@@ -871,6 +871,25 @@ percentage points of one core. This supports 1 ms as an optional tail-latency
 tuning for this workload, not a faster-inference or capacity claim. The
 reproduction command, paired run ranges, and raw data are in
 [`phase-d-poll-interval/RESULTS.md`](experiment-results/phase-d-poll-interval/RESULTS.md).
+The measured low-latency setting is preserved as a runnable profile in
+[`phase-d-low-latency.json`](experiments/phase-d-low-latency.json): it keeps
+batching disabled and sets the load generator to poll every 1 ms. Start the
+server with the profile's ONNX model and server settings, then run:
+
+```sh
+python3 scripts/run_experiment.py experiments/phase-d-low-latency.json \
+  --load-generator build/release/inferserve_load_generator \
+  --output-dir experiment-results/phase-d-low-latency
+```
+
+A paired real-MLP batching comparison confirmed that batches of eight formed
+for 99.04% of measured requests at a 2,000 requests/s offered load. In this
+workload, batching increased median p50/p95/p99 by 2.261/3.027/1.784 ms and
+reduced median goodput by about 0.6%, while all requests still completed.
+Batching is therefore a functioning mechanism, but this small model did not
+benefit from it. The five paired runs, batch-size histogram, stage timings,
+and reproduction command are in
+[`phase-d-batching/RESULTS.md`](experiment-results/phase-d-batching/RESULTS.md).
 
 ## Technology stack
 

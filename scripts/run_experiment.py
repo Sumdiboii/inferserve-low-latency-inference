@@ -280,6 +280,12 @@ def build_load_generator_command(
             raise ValueError(f"run '{name}': 'input_size' must be between 1 and 4096")
         command.extend(["--input-size", str(input_size)])
 
+    if "poll_interval_ms" in run:
+        poll_interval_ms = require_integer(run, "poll_interval_ms", name)
+        if not 1 <= poll_interval_ms <= 60_000:
+            raise ValueError(f"run '{name}': 'poll_interval_ms' must be between 1 and 60000")
+        command.extend(["--poll-interval-ms", str(poll_interval_ms)])
+
     http = run.get("http")
     if http is not None:
         if not isinstance(http, dict):
