@@ -137,6 +137,14 @@ four HTTP workers occupied while a persistent client waits between polls.
 The measured baseline and the reason to defer a keep-alive comparison are in
 [`../experiment-results/phase-d-connection-reuse/RESULTS.md`](../experiment-results/phase-d-connection-reuse/RESULTS.md).
 
+The `inferserve_onnx_stage_profile` target profiles the real ONNX backend
+without HTTP. It reports input packing, ONNX Runtime call, output validation
+and scattering, and total backend-call timings, and writes every measured
+sample to CSV. Run it with a model path, input size, warmup count, measurement
+count, and output CSV path. The five-run MLP profile and allocation-count
+limitations are recorded in
+[`../experiment-results/phase-d-backend-profile/RESULTS.md`](../experiment-results/phase-d-backend-profile/RESULTS.md).
+
 ## Metric interpretation
 
 The latency plot uses scheduled-arrival-to-client-observed-completion for

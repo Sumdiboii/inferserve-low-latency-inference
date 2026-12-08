@@ -900,6 +900,16 @@ workload. The configuration, paired ranges, metadata, and reproduction command
 are in
 [`phase-d-worker-scaling/RESULTS.md`](experiment-results/phase-d-worker-scaling/RESULTS.md).
 
+A direct backend profile on the same MLP measured input packing at a median
+0.028 us per call, ONNX Runtime at 4.834 us, and output validation/scattering
+at 0.117 us across five runs. Two runs were slower, so these values are a
+small-host profile, not a stable latency claim. The visible C++ path creates six explicit
+`std::vector` backing buffers for each batch-size-one call; ONNX Runtime's
+internal allocations are not included in that count. The current measurements
+do not justify buffer reuse for this small model. Raw samples and the profile
+command are in
+[`phase-d-backend-profile/RESULTS.md`](experiment-results/phase-d-backend-profile/RESULTS.md).
+
 ## Technology stack
 
 | Technology | Role | Why it matters here |
