@@ -12,13 +12,17 @@ python3 scripts/plot_benchmark_results.py \
 When `--csv results.csv` is supplied to the load generator, it also writes
 `results.csv.metadata.json` with the run configuration and available local
 build/runtime information. It includes pattern, open/closed-loop mode, transport,
-request count, actual execution duration, scheduled duration (open-loop), target
-rate and Poisson seed where applicable, load-generator concurrency limit,
+request count, warmup count, input vector length, actual execution duration,
+scheduled duration (open-loop), target rate and Poisson seed where applicable, load-generator concurrency limit,
 completion polling sleep interval for HTTP runs, HTTP destination,
 UTC start time, compiler, C++ standard, and OS. When run through
 `scripts/run_experiment.py` with a `server` configuration, `backend_identity`
 and `server_configuration` record the declared backend, model and SHA-256,
-server executable and SHA-256, maximum batch size, and maximum batch delay.
+server executable and SHA-256, build type when declared, maximum batch size,
+and maximum batch delay.
+Experiment run entries can set `poll_interval_ms` (1–60,000); the runner passes
+it to the load generator and the generated metadata records the effective
+polling interval.
 The server configuration also records the inference worker count (default 1).
 For ONNX runs it records the currently fixed session settings: intra-op and
 inter-op thread counts of 1 and sequential execution mode.
@@ -96,14 +100,56 @@ HTTP completion polling defaults to 10 ms and can be changed per run with
 `--poll-interval-ms <N>` (positive milliseconds, up to 60,000). The setting is
 recorded in the load-generator metadata. To compare intervals against the local
 synthetic backend, build the Release server and load generator, then run
-`python3 scripts/compare_poll_intervals.py`. The script repeats the same fixed
-arrival schedule for 1, 5, 10, 25, and 50 ms, and records client-observed
+`python3 scripts/compare_poll_intervals.py`. To compare with a real ONNX model,
+pass `--backend onnx --model <path> --input-size <N>`. The script repeats the
+same fixed arrival schedule at each requested interval, randomizes condition
+order within each repetition, and records client-observed
 scheduled-to-completion latency, dispatch lag, failures, undispatched requests,
 polls and TCP connections per admitted request, server process CPU, and server
-pipeline-stage totals. Its `summary.json` includes per-run data and medians by
-interval. Compare latency and server CPU/request overhead together; the results
-describe this local synthetic workload and do not establish capacity for an
-ONNX model or another machine.
+pipeline-stage totals. Its `summary.json` includes per-run data, medians by
+interval, paired latency differences for 1 ms versus 10 ms when both are
+included, and observed difference ranges (not confidence intervals). Compare
+latency and CPU/request overhead together. The real-MLP 1 ms versus 10 ms
+comparison and raw results are recorded in
+[`../experiment-results/phase-d-poll-interval/RESULTS.md`](../experiment-results/phase-d-poll-interval/RESULTS.md).
+
+For a paired real-model batching comparison, run
+`python3 scripts/compare_batching.py --conditions 1:0,8:5` with Release server
+and load-generator binaries. Each `size:delay` condition uses the same model,
+arrival rate, polling interval, worker count, and client concurrency; condition
+order is randomized within repetitions. The generated summary reports actual
+batch-size histograms, p50/p95/p99, goodput, server/client CPU, and mean server
+stage times. See the checked-in MLP result at
+[`../experiment-results/phase-d-batching/RESULTS.md`](../experiment-results/phase-d-batching/RESULTS.md).
+
+Worker scaling can be compared with
+`python3 scripts/compare_worker_counts.py --worker-counts 1,2,4`. The runner
+holds the MLP, batch-size-one policy, ONNX threads, workload, polling interval,
+and client concurrency fixed, and randomizes worker-count order within each
+pair. Its summary includes latency and goodput differences, client/server CPU,
+stage timings, failures, and batch histograms. See the measured comparison at
+[`../experiment-results/phase-d-worker-scaling/RESULTS.md`](../experiment-results/phase-d-worker-scaling/RESULTS.md).
+
+The current close-per-request HTTP transport established about 2.1 TCP
+connections per inference in the real-MLP polling runs. Persistent connections
+were assessed but not benchmarked: the current server would keep one of its
+four HTTP workers occupied while a persistent client waits between polls.
+The measured baseline and the reason to defer a keep-alive comparison are in
+[`../experiment-results/phase-d-connection-reuse/RESULTS.md`](../experiment-results/phase-d-connection-reuse/RESULTS.md).
+
+The `inferserve_onnx_stage_profile` target profiles the real ONNX backend
+without HTTP. It reports input packing, ONNX Runtime call, output validation
+and scattering, and total backend-call timings, and writes every measured
+sample to CSV. Run it with a model path, input size, warmup count, measurement
+count, and output CSV path. The five-run MLP profile and allocation-count
+limitations are recorded in
+[`../experiment-results/phase-d-backend-profile/RESULTS.md`](../experiment-results/phase-d-backend-profile/RESULTS.md).
+
+The `inferserve_completion_registry_profile` target measures the production
+`CompletionRegistry::record_pending` method with 0, 256, 1,024, and 4,096
+unexpired terminal records. It emits per-call samples and randomizes condition
+order across repetitions. Its measured scaling and reproduction command are
+in [`../experiment-results/phase-d-registry-profile/RESULTS.md`](../experiment-results/phase-d-registry-profile/RESULTS.md).
 
 ## Metric interpretation
 

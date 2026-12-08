@@ -19,6 +19,7 @@ TEST(BenchmarkMetadata, WritesRunConfigurationAndExplicitUnavailableValues)
     metadata.transport = "http";
     metadata.request_count = 10;
     metadata.warmup_count = 2;
+    metadata.input_size = 128;
     metadata.duration_seconds = 2.25;
     metadata.configured_rate_per_second = 5.0;
     metadata.scheduled_duration_seconds = 1.8;
@@ -53,6 +54,7 @@ TEST(BenchmarkMetadata, WritesRunConfigurationAndExplicitUnavailableValues)
     EXPECT_NE(json.find("\"transport\": \"http\""), std::string::npos);
     EXPECT_NE(json.find("\"request_count\": 10"), std::string::npos);
     EXPECT_NE(json.find("\"warmup_count\": 2"), std::string::npos);
+    EXPECT_NE(json.find("\"input_size\": 128"), std::string::npos);
     EXPECT_NE(json.find("\"configured_rate_per_second\": 5.000000"), std::string::npos);
     EXPECT_NE(json.find("\"http_host\": \"localhost\""), std::string::npos);
     EXPECT_NE(json.find("\"http_port\": 8080"), std::string::npos);

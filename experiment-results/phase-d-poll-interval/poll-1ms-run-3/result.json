@@ -1,0 +1,55 @@
+{
+  "name": "poll-1ms-run-3",
+  "poll_interval_ms": 1,
+  "repetition": 3,
+  "target_rate_per_second": 500,
+  "backend": "onnx",
+  "model": "/home/sumedhpimplikar/Desktop/InferServe/tests/data/mlp_dynamic_batch_128x256x128.onnx",
+  "model_sha256": "76704be8c21aea2e5a9f8a9595dfa49d8cc6d4e960187ff4f01f7558bcfcf8c5",
+  "build_type": "Release",
+  "onnx_runtime_version": "1.20.1",
+  "input_size": 128,
+  "requests_including_warmup": 1100,
+  "warmup_requests": 100,
+  "load_generator_concurrency": 16,
+  "server_worker_count": 1,
+  "max_batch_size": 1,
+  "max_batch_delay_ms": 0,
+  "wall_duration_seconds": 2.2098249243572354,
+  "server_cpu_seconds": 0.43,
+  "server_cpu_percent_of_one_core": 19.45855507648746,
+  "client_cpu_percent_of_one_core": 25.174,
+  "load_generator_exit_code": 0,
+  "csv": "poll-1ms-run-3/requests.csv",
+  "metrics": {
+    "scheduled_arrivals": 1000,
+    "dispatched": 1000,
+    "successes": 1000,
+    "failures": 0,
+    "undispatched": 0,
+    "dispatch_lag_ms_p95": 0.291,
+    "polling_requests": 1099,
+    "tcp_connections": 2099,
+    "scheduled_to_completion_latency_ms": {
+      "p50": 0.79099999999994,
+      "p95": 3.1679999999998927,
+      "p99": 5.875999999999976
+    },
+    "server_stage_totals_ms": {
+      "queue_wait": 63.888153,
+      "batch_wait": 3.998719,
+      "dispatch_wait": 66.433439,
+      "execution": 76.796318
+    },
+    "server_stage_mean_ms": {
+      "queue_wait": 0.063888153,
+      "batch_wait": 0.003998719,
+      "dispatch_wait": 0.066433439,
+      "execution": 0.076796318
+    },
+    "actual_batch_size_histogram": {
+      "1": 1000
+    },
+    "warmup_rows": 100
+  }
+}

@@ -49,6 +49,7 @@ struct Options {
     std::string_view http_host;
     std::uint16_t http_port = 0;
     std::size_t warmup_count = 0;
+    std::size_t input_size = 2;
     std::size_t open_loop_concurrency = inferserve::load_generator::kOpenLoopWorkerCount;
     std::chrono::milliseconds polling_interval =
         inferserve::load_generator::kHttpCompletionPollingInterval;
@@ -83,6 +84,11 @@ bool parse_options(int argc, char* argv[], int positional_argc, Options& options
                 return false;
             }
             options.polling_interval = std::chrono::milliseconds(interval_ms);
+        } else if (option == "--input-size" && argument < argc) {
+            if (!parse_integer(std::string_view(argv[argument++]), options.input_size) ||
+                options.input_size == 0 || options.input_size > 4096) {
+                return false;
+            }
         } else if (option == "--http" && argument + 1 < argc && options.http_host.empty()) {
             options.http_host = argv[argument++];
             unsigned int port = 0;
@@ -101,10 +107,10 @@ bool parse_options(int argc, char* argv[], int positional_argc, Options& options
 void print_usage()
 {
     std::cerr << "Usage:\n"
-                 "  inferserve_load_generator fixed-rate <count> <rate-per-second> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator burst <count> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator poisson <count> <rate-per-second> <seed> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n"
-                 "  inferserve_load_generator closed-loop <count> [--warmup-count <N>] [--poll-interval-ms <N>] [--http <host> <port>] [--csv <file>]\n";
+                 "  inferserve_load_generator fixed-rate <count> <rate-per-second> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--input-size <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator burst <count> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--input-size <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator poisson <count> <rate-per-second> <seed> [--concurrency <N>] [--warmup-count <N>] [--poll-interval-ms <N>] [--input-size <N>] [--http <host> <port>] [--csv <file>]\n"
+                 "  inferserve_load_generator closed-loop <count> [--warmup-count <N>] [--poll-interval-ms <N>] [--input-size <N>] [--http <host> <port>] [--csv <file>]\n";
 }
 
 std::string utc_timestamp()
@@ -186,7 +192,7 @@ int main(int argc, char* argv[])
                                          std::size_t index, double scheduled_seconds) {
             if (!options.http_host.empty()) {
                 return inferserve::load_generator::send_infer_request(
-                    options.http_host, options.http_port, options.polling_interval);
+                    options.http_host, options.http_port, options.polling_interval, options.input_size);
             }
             const std::lock_guard lock(output_mutex);
             std::cout << (pattern == "closed-loop" ? "closed-loop simulated request " : "simulated request ")
@@ -250,6 +256,7 @@ int main(int argc, char* argv[])
         metadata.transport = options.http_host.empty() ? "simulated" : "http";
         metadata.request_count = count;
         metadata.warmup_count = options.warmup_count;
+        metadata.input_size = options.input_size;
         metadata.configured_rate_per_second = configured_rate;
         metadata.scheduled_duration_seconds = closed_loop
                                                  ? std::nullopt
@@ -302,7 +309,7 @@ int main(int argc, char* argv[])
                 arrivals,
                 [&options](std::size_t, double) {
                     return inferserve::load_generator::submit_infer_request(
-                        options.http_host, options.http_port, options.polling_interval);
+                        options.http_host, options.http_port, options.polling_interval, options.input_size);
                 },
                 options.open_loop_concurrency);
         } else {

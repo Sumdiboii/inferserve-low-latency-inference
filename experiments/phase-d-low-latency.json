@@ -1,0 +1,27 @@
+{
+  "server": {
+    "backend": "onnx",
+    "executable": "build/release/inferserve",
+    "build_type": "Release",
+    "model": "tests/data/mlp_dynamic_batch_128x256x128.onnx",
+    "worker_count": 1,
+    "max_batch_size": 1,
+    "max_batch_delay_ms": 0
+  },
+  "runs": [
+    {
+      "name": "phase-d-mlp-low-latency-500-rps",
+      "pattern": "fixed-rate",
+      "count": 1100,
+      "rate": 500,
+      "warmup_count": 100,
+      "concurrency": 16,
+      "input_size": 128,
+      "poll_interval_ms": 1,
+      "http": {
+        "host": "127.0.0.1",
+        "port": 18421
+      }
+    }
+  ]
+}

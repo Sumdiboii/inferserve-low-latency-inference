@@ -13,6 +13,31 @@ from scripts.run_experiment import (
 
 
 class ExperimentRunnerTest(unittest.TestCase):
+    def test_builds_load_generator_command_with_polling_interval(self):
+        command = build_load_generator_command(
+            Path("loadgen"),
+            {
+                "name": "latency-tuned",
+                "pattern": "fixed-rate",
+                "count": 1100,
+                "rate": 500,
+                "poll_interval_ms": 1,
+            },
+            Path("requests.csv"),
+        )
+        interval_index = command.index("--poll-interval-ms")
+        self.assertEqual(command[interval_index + 1], "1")
+
+    def test_rejects_invalid_configured_polling_interval(self):
+        for interval in (0, 60_001, True):
+            with self.subTest(interval=interval), self.assertRaisesRegex(ValueError, "poll_interval_ms"):
+                build_load_generator_command(
+                    Path("loadgen"),
+                    {"name": "bad-poll", "pattern": "burst", "count": 1,
+                     "poll_interval_ms": interval},
+                    Path("requests.csv"),
+                )
+
     def make_fake_load_generator(self, directory: Path) -> Path:
         executable = directory / "fake_load_generator.py"
         executable.write_text(
@@ -450,6 +475,25 @@ Path(str(csv_path) + ".metadata.json").write_text("{not-json\\n", encoding="utf-
         )
         self.assertIn("--concurrency", command)
         self.assertEqual(command[command.index("--concurrency") + 1], "32")
+
+    def test_input_size_is_forwarded_and_validated(self):
+        load_generator = Path("/tmp/inferserve_load_generator")
+        csv_path = Path("/tmp/requests.csv")
+        command = build_load_generator_command(
+            load_generator,
+            {"name": "mlp", "pattern": "fixed-rate", "count": 5, "rate": 10, "input_size": 128},
+            csv_path,
+        )
+        self.assertIn("--input-size", command)
+        self.assertEqual(command[command.index("--input-size") + 1], "128")
+        for input_size in (0, 4097):
+            with self.subTest(input_size=input_size):
+                with self.assertRaisesRegex(ValueError, "input_size"):
+                    build_load_generator_command(
+                        load_generator,
+                        {"name": "invalid", "pattern": "burst", "count": 5, "input_size": input_size},
+                        csv_path,
+                    )
 
         for concurrency in (0, 65):
             with self.subTest(concurrency=concurrency):

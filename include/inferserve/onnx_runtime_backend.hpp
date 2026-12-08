@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <chrono>
 #include <utility>
 #include <vector>
 
@@ -22,7 +24,23 @@ namespace inferserve {
 // a fixed or dynamic leading batch dimension.
 class OnnxRuntimeBackend final : public Backend {
 public:
+    struct InferenceTimings {
+        std::chrono::nanoseconds input_pack{};
+        std::chrono::nanoseconds runtime_call{};
+        std::chrono::nanoseconds output_scatter{};
+        std::chrono::nanoseconds total{};
+    };
+
+    using TimingCallback = std::function<void(const InferenceTimings&)>;
+
     explicit OnnxRuntimeBackend(std::string model_path) : model_path_(std::move(model_path)) {}
+
+    // Optional instrumentation for focused backend profiling. With no callback
+    // installed, the inference path does not read the clock or invoke user code.
+    void set_timing_callback(TimingCallback callback)
+    {
+        timing_callback_ = std::move(callback);
+    }
 
     void load() override
     {
@@ -88,6 +106,10 @@ public:
 
     [[nodiscard]] InferenceResults infer(const Batch& batch) override
     {
+        const bool profile = static_cast<bool>(timing_callback_);
+        const auto total_started = profile ? std::chrono::steady_clock::now()
+                                           : std::chrono::steady_clock::time_point{};
+        InferenceTimings timings;
         if (!session_) {
             throw std::logic_error("ONNX Runtime backend must be loaded before inference");
         }
@@ -99,6 +121,8 @@ public:
             throw std::invalid_argument("batch size does not match the model's fixed batch dimension");
         }
 
+        const auto pack_started = profile ? std::chrono::steady_clock::now()
+                                          : std::chrono::steady_clock::time_point{};
         const std::size_t input_elements = elements_per_request(input_shape_);
         if (batch.size() > std::vector<float>{}.max_size() / input_elements) {
             throw std::invalid_argument("batch input tensor is too large");
@@ -110,6 +134,12 @@ public:
                 throw std::invalid_argument("input data size does not match the model input shape");
             }
             packed_input.insert(packed_input.end(), input.begin(), input.end());
+        }
+        const auto runtime_started = profile ? std::chrono::steady_clock::now()
+                                             : std::chrono::steady_clock::time_point{};
+        if (profile) {
+            timings.input_pack = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                runtime_started - pack_started);
         }
 
         // Keep all ONNX Runtime work and Ort::Value destruction serialized.
@@ -125,6 +155,12 @@ public:
         const char* input_names[] = {input_name_.c_str()};
         const char* output_names[] = {output_name_.c_str()};
         auto outputs = session_->Run(Ort::RunOptions{nullptr}, input_names, &tensor, 1, output_names, 1);
+        const auto scatter_started = profile ? std::chrono::steady_clock::now()
+                                             : std::chrono::steady_clock::time_point{};
+        if (profile) {
+            timings.runtime_call = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                scatter_started - runtime_started);
+        }
         if (outputs.size() != 1 || !outputs.front().IsTensor()) {
             throw std::runtime_error("ONNX model did not return one tensor output");
         }
@@ -148,6 +184,14 @@ public:
         for (std::size_t index = 0; index < batch.size(); ++index) {
             const float* first = output_data + index * output_elements;
             results.emplace_back(first, first + output_elements);
+        }
+        if (profile) {
+            const auto finished = std::chrono::steady_clock::now();
+            timings.output_scatter = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                finished - scatter_started);
+            timings.total = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                finished - total_started);
+            timing_callback_(timings);
         }
         return results;
     }
@@ -187,6 +231,7 @@ private:
     std::unique_ptr<Ort::Env> env_;
     std::unique_ptr<Ort::Session> session_;
     std::mutex session_mutex_;
+    TimingCallback timing_callback_;
     std::string input_name_;
     std::string output_name_;
     std::vector<int64_t> input_shape_;

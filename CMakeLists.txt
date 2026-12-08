@@ -75,6 +75,24 @@ if(INFERSERVE_BUILD_SERVER)
     target_compile_definitions(inferserve_onnx_benchmark PRIVATE
         INFERSERVE_BENCHMARK_DYNAMIC_BATCH_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/identity_dynamic_batch_2.onnx"
     )
+
+    add_executable(inferserve_onnx_stage_profile benchmarks/onnx_runtime_stage_profile.cpp)
+    target_include_directories(inferserve_onnx_stage_profile PRIVATE include)
+    target_link_libraries(inferserve_onnx_stage_profile PRIVATE
+        inferserve_warnings
+        inferserve_sanitizers
+        inferserve_onnxruntime
+    )
+
+    add_executable(inferserve_completion_registry_profile
+        benchmarks/completion_registry_admission_profile.cpp
+        src/completion_registry.cpp
+    )
+    target_include_directories(inferserve_completion_registry_profile PRIVATE include)
+    target_link_libraries(inferserve_completion_registry_profile PRIVATE
+        inferserve_warnings
+        inferserve_sanitizers
+    )
 endif()
 
 add_executable(inferserve_load_generator
@@ -120,7 +138,16 @@ if(BUILD_TESTING)
         COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_compare_poll_intervals.py
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
-
+    add_test(
+        NAME python_batching_comparison_tests
+        COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_compare_batching.py
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    add_test(
+        NAME python_worker_count_comparison_tests
+        COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_compare_worker_counts.py
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 

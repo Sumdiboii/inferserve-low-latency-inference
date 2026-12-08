@@ -115,6 +115,9 @@ def server_configuration_for_run(
     worker_count = server.get("worker_count", 1)
     if isinstance(worker_count, bool) or not isinstance(worker_count, int) or worker_count < 1:
         raise ValueError(f"run '{run_name}': server 'worker_count' must be a positive integer")
+    build_type = server.get("build_type")
+    if build_type is not None and (not isinstance(build_type, str) or not build_type):
+        raise ValueError(f"run '{run_name}': server 'build_type' must be a non-empty string")
 
     return {
         "backend": backend,
@@ -125,6 +128,7 @@ def server_configuration_for_run(
         "max_batch_size": max_batch_size,
         "max_batch_delay_ms": max_batch_delay_ms,
         "worker_count": worker_count,
+        "build_type": build_type,
         "onnx_session_options": (
             {
                 "intra_op_num_threads": 1,
@@ -269,6 +273,18 @@ def build_load_generator_command(
                 f"{MAX_OPEN_LOOP_CONCURRENCY}"
             )
         command.extend(["--concurrency", str(concurrency)])
+
+    if "input_size" in run:
+        input_size = require_integer(run, "input_size", name)
+        if not 1 <= input_size <= 4096:
+            raise ValueError(f"run '{name}': 'input_size' must be between 1 and 4096")
+        command.extend(["--input-size", str(input_size)])
+
+    if "poll_interval_ms" in run:
+        poll_interval_ms = require_integer(run, "poll_interval_ms", name)
+        if not 1 <= poll_interval_ms <= 60_000:
+            raise ValueError(f"run '{name}': 'poll_interval_ms' must be between 1 and 60000")
+        command.extend(["--poll-interval-ms", str(poll_interval_ms)])
 
     http = run.get("http")
     if http is not None:
