@@ -1,0 +1,91 @@
+{
+  "run_timestamp_utc": "2026-12-08T06:13:44Z",
+  "traffic_pattern": "fixed-rate",
+  "mode": "open_loop",
+  "transport": "http",
+  "request_count": 1100,
+  "warmup_count": 100,
+  "input_size": 128,
+  "duration_seconds": 2.198633,
+  "configured_rate_per_second": 500.0,
+  "scheduled_duration_seconds": 2.198,
+  "poisson_seed": null,
+  "concurrency": 16,
+  "effective_worker_count": 16,
+  "completion_worker_count": 16,
+  "pending_request_queue_capacity": 1024,
+  "pending_completion_queue_capacity": 1024,
+  "max_outstanding_admitted_inferences": 1056,
+  "max_concurrent_http_exchanges": 32,
+  "max_outstanding_generator_requests": 1100,
+  "client_user_cpu_seconds": 0.166249,
+  "client_system_cpu_seconds": 0.319661,
+  "client_cpu_percent_of_one_core": 22.100556,
+  "completion_polling_interval_ms": 10,
+  "http_host": "127.0.0.1",
+  "http_port": 18420,
+  "cpu_architecture": "x86_64",
+  "cpu_model": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "logical_cpu_count": 12,
+  "process_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "kernel_version": "7.0.0-38-generic",
+  "system_load_start": {
+    "1_minute": 2.556152,
+    "5_minutes": 2.169434,
+    "15_minutes": 1.63916
+  },
+  "system_load_end": {
+    "1_minute": 2.556152,
+    "5_minutes": 2.169434,
+    "15_minutes": 1.63916
+  },
+  "cgroup_cpu_quota_us": null,
+  "cgroup_cpu_period_us": null,
+  "cgroup_cpu_limit": null,
+  "backend_identity": "ONNX Runtime CPU",
+  "server_configuration": {
+    "backend": "onnx",
+    "executable": "build/release/inferserve",
+    "executable_sha256": "ccb3d97f77a76198aad61a361bd2e3345e93dea394c3019c3a69a6d00acbb2ca",
+    "model": "tests/data/mlp_dynamic_batch_128x256x128.onnx",
+    "model_sha256": "76704be8c21aea2e5a9f8a9595dfa49d8cc6d4e960187ff4f01f7558bcfcf8c5",
+    "max_batch_size": 1,
+    "max_batch_delay_ms": 0,
+    "worker_count": 1,
+    "build_type": "Release",
+    "onnx_session_options": {
+      "intra_op_num_threads": 1,
+      "inter_op_num_threads": 1,
+      "execution_mode": "sequential"
+    }
+  },
+  "build": {
+    "compiler": "GCC 15.2.0",
+    "cxx_standard": 202002,
+    "operating_system": "Linux"
+  },
+  "server_configuration_status": "declared in experiment configuration; listening server process not verified",
+  "load_generator_executable_sha256": "cbe8a1a4facacc99f8d0bf08dfb1c4adc8ae830a162fcfa6fe3c52b740619c8b",
+  "provenance_schema_version": 1,
+  "source_revision": "26541c0d163265274a092e26909cdedeb1b4343c",
+  "source_tree_dirty": true,
+  "source_state_sha256": "6af1135b86edfdc3e24b1dda35f60eb76931dd6497240786d6685a12cd4bfd6c",
+  "source_untracked_files": [
+    "experiments/phase-d-baseline.json"
+  ],
+  "experiment_config_sha256": "b6b742257a340cdc462432ac816ea65bc2d9cdcbabe1825bf087a87ff00883d2",
+  "run_configuration_sha256": "d22686352098279c825a9c3bcb5425499e6b92a6c660c4e3f92b2ceca68083db"
+}

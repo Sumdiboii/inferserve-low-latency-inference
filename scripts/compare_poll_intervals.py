@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
+import random
 import re
 import socket
 import subprocess
@@ -24,9 +26,15 @@ def positive_int_list(value: str) -> list[int]:
         values = [int(part) for part in value.split(",")]
     except ValueError as error:
         raise argparse.ArgumentTypeError("expected comma-separated positive integers") from error
-    if not values or any(item <= 0 for item in values):
+    if not values or any(item <= 0 for item in values) or len(set(values)) != len(values):
         raise argparse.ArgumentTypeError("expected comma-separated positive integers")
     return values
+
+
+def randomized_interval_order(intervals: list[int], seed: int) -> list[int]:
+    ordered = list(intervals)
+    random.Random(seed).shuffle(ordered)
+    return ordered
 
 
 def percentile(values: list[float], fraction: float) -> float | None:
@@ -62,6 +70,22 @@ def read_csv_metrics(path: Path, warmup_count: int) -> dict[str, Any]:
     def total_ns(column: str) -> int:
         return sum(int(row[column]) for row in measured if row.get(column, ""))
 
+    stage_columns = {
+        "queue_wait": "server_queue_wait_ns",
+        "batch_wait": "server_batch_wait_ns",
+        "dispatch_wait": "server_dispatch_wait_ns",
+        "execution": "server_execution_ns",
+    }
+    batch_sizes: dict[str, int] = {}
+    for row in successes:
+        size = row.get("server_batch_size", "")
+        if size:
+            batch_sizes[size] = batch_sizes.get(size, 0) + 1
+    stage_means = {}
+    for name, column in stage_columns.items():
+        values = [int(row[column]) for row in measured if row.get(column, "")]
+        stage_means[name] = (sum(values) / len(values) / 1_000_000) if values else None
+
     return {
         "scheduled_arrivals": len(measured),
         "dispatched": dispatched,
@@ -79,11 +103,10 @@ def read_csv_metrics(path: Path, warmup_count: int) -> dict[str, Any]:
             "p99": percentile(latencies, 0.99),
         },
         "server_stage_totals_ms": {
-            "queue_wait": total_ns("server_queue_wait_ns") / 1_000_000,
-            "batch_wait": total_ns("server_batch_wait_ns") / 1_000_000,
-            "dispatch_wait": total_ns("server_dispatch_wait_ns") / 1_000_000,
-            "execution": total_ns("server_execution_ns") / 1_000_000,
+            name: total_ns(column) / 1_000_000 for name, column in stage_columns.items()
         },
+        "server_stage_mean_ms": stage_means,
+        "actual_batch_size_histogram": batch_sizes,
         "warmup_rows": min(warmup_count, len(rows)),
     }
 
@@ -119,7 +142,8 @@ def run_once(args: argparse.Namespace, interval_ms: int, repetition: int) -> dic
     server_log = (run_dir / "server.log").open("w", encoding="utf-8")
     server = subprocess.Popen(
         [
-            str(args.server), str(port), "--backend", "synthetic",
+            str(args.server), str(port), "--backend", args.backend,
+            *( ["--model", str(args.model)] if args.backend == "onnx" else [] ),
             "--worker-count", str(args.server_workers),
             "--max-batch-size", str(args.max_batch_size),
             "--max-batch-delay-ms", str(args.max_batch_delay_ms),
@@ -138,6 +162,7 @@ def run_once(args: argparse.Namespace, interval_ms: int, repetition: int) -> dic
                 str(args.load_generator), "fixed-rate", str(args.requests), str(args.rate),
                 "--concurrency", str(args.concurrency), "--warmup-count", str(args.warmup),
                 "--poll-interval-ms", str(interval_ms), "--http", "127.0.0.1", str(port),
+                "--input-size", str(args.input_size),
                 "--csv", str(csv_path),
             ],
             cwd=ROOT,
@@ -160,6 +185,15 @@ def run_once(args: argparse.Namespace, interval_ms: int, repetition: int) -> dic
             "poll_interval_ms": interval_ms,
             "repetition": repetition,
             "target_rate_per_second": args.rate,
+            "backend": args.backend,
+            "model": str(args.model) if args.model else None,
+            "model_sha256": (
+                hashlib.sha256(args.model.read_bytes()).hexdigest() if args.model else None
+            ),
+            "build_type": args.build_type,
+            "onnx_runtime_version": (ROOT / "third_party/onnxruntime-linux-x64-1.20.1/VERSION_NUMBER").read_text().strip()
+                if args.backend == "onnx" else None,
+            "input_size": args.input_size,
             "requests_including_warmup": args.requests,
             "warmup_requests": args.warmup,
             "load_generator_concurrency": args.concurrency,
@@ -202,23 +236,33 @@ def main() -> int:
     parser.add_argument("--server-workers", type=int, default=1)
     parser.add_argument("--max-batch-size", type=int, default=8)
     parser.add_argument("--max-batch-delay-ms", type=int, default=25)
+    parser.add_argument("--backend", choices=("synthetic", "onnx"), default="synthetic")
+    parser.add_argument("--model", type=Path)
+    parser.add_argument("--input-size", type=int, default=2)
+    parser.add_argument("--build-type", default="Release")
+    parser.add_argument("--order-seed", type=int, default=20261208)
     args = parser.parse_args()
     args.server = args.server.resolve()
     args.load_generator = args.load_generator.resolve()
     args.output_dir = args.output_dir.resolve()
+    args.model = args.model.resolve() if args.model else None
     if not args.server.is_file() or not args.load_generator.is_file():
         parser.error("server and load-generator executables must exist")
+    if args.backend == "onnx" and (args.model is None or not args.model.is_file()):
+        parser.error("--backend onnx requires an existing --model")
+    if args.input_size < 1 or args.input_size > 4096:
+        parser.error("input size must be between 1 and 4096")
     if args.requests <= 1 or not 0 <= args.warmup < args.requests:
         parser.error("requests must exceed one and warmup must be in [0, requests)")
     if args.rate <= 0 or args.repetitions <= 0 or args.concurrency <= 0:
         parser.error("rate, repetitions, and concurrency must be positive")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    results = [
-        run_once(args, interval_ms, repetition)
-        for repetition in range(1, args.repetitions + 1)
-        for interval_ms in args.intervals_ms
-    ]
+    results = []
+    for repetition in range(1, args.repetitions + 1):
+        interval_order = randomized_interval_order(args.intervals_ms, args.order_seed + repetition)
+        for interval_ms in interval_order:
+            results.append(run_once(args, interval_ms, repetition))
     comparison = []
     for interval_ms in args.intervals_ms:
         group = [run for run in results if run["poll_interval_ms"] == interval_ms]
@@ -268,6 +312,29 @@ def main() -> int:
                         if run["metrics"]["dispatched"]
                     ]
                 ),
+                "median_server_stage_mean_ms_per_request": {
+                    stage: median(
+                        [
+                            run["metrics"]["server_stage_mean_ms"][stage]
+                            for run in group
+                            if run["metrics"]["server_stage_mean_ms"][stage] is not None
+                        ]
+                    )
+                    for stage in ("queue_wait", "batch_wait", "dispatch_wait", "execution")
+                },
+                "actual_batch_size_histogram": {
+                    str(size): sum(
+                        run["metrics"]["actual_batch_size_histogram"].get(str(size), 0)
+                        for run in group
+                    )
+                    for size in sorted(
+                        {
+                            int(size)
+                            for run in group
+                            for size in run["metrics"]["actual_batch_size_histogram"]
+                        }
+                    )
+                },
                 "total_failures": sum(run["metrics"]["failures"] for run in group),
                 "total_undispatched": sum(run["metrics"]["undispatched"] for run in group),
                 "median_dispatch_lag_ms_p95": median(
@@ -279,10 +346,62 @@ def main() -> int:
                 ),
             }
         )
-    summary = {"configuration": vars(args), "comparison": comparison, "runs": results}
+    source_revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    source_tree_dirty = bool(
+        subprocess.run(
+            ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    summary = {
+        "source_revision": source_revision,
+        "source_tree_dirty": source_tree_dirty,
+        "server_and_client_share_host": True,
+        "configuration": vars(args),
+        "comparison": comparison,
+        "runs": results,
+    }
     summary["configuration"] = {
         key: str(value) if isinstance(value, Path) else value
         for key, value in summary["configuration"].items()
+    }
+    reference_interval = 10
+    candidate_interval = 1
+    by_interval_and_repetition = {
+        (run["poll_interval_ms"], run["repetition"]): run for run in results
+    }
+    paired_latency_changes = {}
+    if reference_interval in args.intervals_ms and candidate_interval in args.intervals_ms:
+        for metric in ("p50", "p95", "p99"):
+            differences = []
+            for repetition in range(1, args.repetitions + 1):
+                reference_run = by_interval_and_repetition.get((reference_interval, repetition))
+                candidate_run = by_interval_and_repetition.get((candidate_interval, repetition))
+                if reference_run is None or candidate_run is None:
+                    continue
+                reference = reference_run["metrics"][
+                    "scheduled_to_completion_latency_ms"
+                ][metric]
+                candidate = candidate_run["metrics"][
+                    "scheduled_to_completion_latency_ms"
+                ][metric]
+                if reference is not None and candidate is not None:
+                    differences.append(candidate - reference)
+            paired_latency_changes[metric] = {
+                "candidate_minus_reference_ms": differences,
+                "median_change_ms": percentile(differences, 0.5),
+                "range_ms": [min(differences), max(differences)] if differences else None,
+            }
+    summary["paired_polling_latency_change"] = {
+        "candidate_interval_ms": candidate_interval,
+        "reference_interval_ms": reference_interval,
+        "candidate_minus_reference": paired_latency_changes,
+        "note": "paired differences by repetition; ranges describe observed variation, not a confidence interval",
     }
     summary_path = args.output_dir / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

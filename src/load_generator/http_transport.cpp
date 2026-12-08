@@ -105,6 +105,20 @@ RequestResult failure(std::string message, int status = 0)
     return {false, status, std::move(message)};
 }
 
+std::string make_input_body(std::size_t input_size)
+{
+    std::string body = "{\"input\":[";
+    body.reserve(input_size * 2 + 10);
+    for (std::size_t index = 0; index < input_size; ++index) {
+        if (index != 0) {
+            body.push_back(',');
+        }
+        body.push_back('1');
+    }
+    body += "]}";
+    return body;
+}
+
 std::optional<std::uint64_t> parse_request_id(std::string_view body)
 {
     constexpr std::string_view key = "\"request_id\":";
@@ -416,10 +430,14 @@ RequestResult poll_completion(std::string_view host, std::uint16_t port,
 }  // namespace
 
 RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port,
-                                       std::chrono::milliseconds polling_interval)
+                                       std::chrono::milliseconds polling_interval,
+                                       std::size_t input_size)
 {
     if (polling_interval <= std::chrono::milliseconds::zero()) {
         return {failure("HTTP polling interval must be positive"), {}};
+    }
+    if (input_size == 0 || input_size > 4096) {
+        return {failure("HTTP input size must be between 1 and 4096"), {}};
     }
     auto metrics = std::make_shared<RequestSubmission::Metrics>();
     const std::string host_string(host);
@@ -461,10 +479,10 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
                 std::nullopt, metrics};
     }
 
-    constexpr std::string_view body = "{\"input\":[1,2]}";
+    const std::string body = make_input_body(input_size);
     const std::string request = "POST /infer HTTP/1.1\r\nHost: " + host_string +
         "\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) +
-        "\r\nConnection: close\r\n\r\n" + std::string(body);
+        "\r\nConnection: close\r\n\r\n" + body;
     std::size_t sent_total = 0;
     std::optional<std::chrono::steady_clock::time_point> socket_send;
     while (sent_total < request.size()) {
@@ -546,9 +564,10 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
 }
 
 RequestResult send_infer_request(std::string_view host, std::uint16_t port,
-                                 std::chrono::milliseconds polling_interval)
+                                 std::chrono::milliseconds polling_interval,
+                                 std::size_t input_size)
 {
-    RequestSubmission submission = submit_infer_request(host, port, polling_interval);
+    RequestSubmission submission = submit_infer_request(host, port, polling_interval, input_size);
     submission.result.socket_send = submission.socket_send;
     if (submission.metrics) {
         submission.result.tcp_connection_count = submission.metrics->tcp_connections;

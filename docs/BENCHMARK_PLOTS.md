@@ -12,13 +12,14 @@ python3 scripts/plot_benchmark_results.py \
 When `--csv results.csv` is supplied to the load generator, it also writes
 `results.csv.metadata.json` with the run configuration and available local
 build/runtime information. It includes pattern, open/closed-loop mode, transport,
-request count, actual execution duration, scheduled duration (open-loop), target
-rate and Poisson seed where applicable, load-generator concurrency limit,
+request count, warmup count, input vector length, actual execution duration,
+scheduled duration (open-loop), target rate and Poisson seed where applicable, load-generator concurrency limit,
 completion polling sleep interval for HTTP runs, HTTP destination,
 UTC start time, compiler, C++ standard, and OS. When run through
 `scripts/run_experiment.py` with a `server` configuration, `backend_identity`
 and `server_configuration` record the declared backend, model and SHA-256,
-server executable and SHA-256, maximum batch size, and maximum batch delay.
+server executable and SHA-256, build type when declared, maximum batch size,
+and maximum batch delay.
 The server configuration also records the inference worker count (default 1).
 For ONNX runs it records the currently fixed session settings: intra-op and
 inter-op thread counts of 1 and sequential execution mode.
@@ -96,14 +97,18 @@ HTTP completion polling defaults to 10 ms and can be changed per run with
 `--poll-interval-ms <N>` (positive milliseconds, up to 60,000). The setting is
 recorded in the load-generator metadata. To compare intervals against the local
 synthetic backend, build the Release server and load generator, then run
-`python3 scripts/compare_poll_intervals.py`. The script repeats the same fixed
-arrival schedule for 1, 5, 10, 25, and 50 ms, and records client-observed
+`python3 scripts/compare_poll_intervals.py`. To compare with a real ONNX model,
+pass `--backend onnx --model <path> --input-size <N>`. The script repeats the
+same fixed arrival schedule at each requested interval, randomizes condition
+order within each repetition, and records client-observed
 scheduled-to-completion latency, dispatch lag, failures, undispatched requests,
 polls and TCP connections per admitted request, server process CPU, and server
-pipeline-stage totals. Its `summary.json` includes per-run data and medians by
-interval. Compare latency and server CPU/request overhead together; the results
-describe this local synthetic workload and do not establish capacity for an
-ONNX model or another machine.
+pipeline-stage totals. Its `summary.json` includes per-run data, medians by
+interval, paired latency differences for 1 ms versus 10 ms when both are
+included, and observed difference ranges (not confidence intervals). Compare
+latency and CPU/request overhead together. The real-MLP 1 ms versus 10 ms
+comparison and raw results are recorded in
+[`../experiment-results/phase-d-poll-interval/RESULTS.md`](../experiment-results/phase-d-poll-interval/RESULTS.md).
 
 ## Metric interpretation
 

@@ -337,11 +337,18 @@ inferserve_load_generator closed-loop <count> [options]
 
 options:
   --warmup-count <N>
+  --input-size <N>
+  --concurrency <N>
+  --poll-interval-ms <N>
   --http <host> <port>
   --csv <file>
 ```
 
 `--warmup-count` defaults to zero and must be less than the total count.
+`--input-size` defaults to 2 and sends that many deterministic `1.0` values in
+each HTTP input vector; it supports model fixtures with other fixed feature
+counts, including the 128-value MLP used by the Phase D baseline. Values from 1
+through 4096 are accepted.
 Without `--http`, requests are simulated locally. Closed-loop mode sends one
 request, waits for its completion, and then schedules the next request; it has
 no fixed offered-rate argument.
@@ -849,6 +856,21 @@ model timing. The relevant variables are:
 The Phase 10 results show meaningful latency tradeoffs and variability under
 the selected local workload. They intentionally stop short of unsupported
 claims about production performance or superiority over other serving systems.
+
+The first Phase D baseline uses the checked-in non-Identity MLP through the
+real HTTP and ONNX Runtime path. Its experiment configuration, repeated
+measurements, source and environment metadata, and interpretation are recorded
+in [`phase-d-baseline/RESULTS.md`](experiment-results/phase-d-baseline/RESULTS.md).
+It is a small local reference workload, not a server-capacity claim.
+
+A five-pair comparison on that same real-model workload found that 1 ms
+completion polling reduced median client-observed p95 by 7.835 ms (about
+73.5%) and p99 by 7.734 ms (about 58%) versus 10 ms. The p50 and measured
+backend execution time did not improve; client CPU increased by about 1.5
+percentage points of one core. This supports 1 ms as an optional tail-latency
+tuning for this workload, not a faster-inference or capacity claim. The
+reproduction command, paired run ranges, and raw data are in
+[`phase-d-poll-interval/RESULTS.md`](experiment-results/phase-d-poll-interval/RESULTS.md).
 
 ## Technology stack
 

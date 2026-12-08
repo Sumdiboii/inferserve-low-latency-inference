@@ -451,6 +451,25 @@ Path(str(csv_path) + ".metadata.json").write_text("{not-json\\n", encoding="utf-
         self.assertIn("--concurrency", command)
         self.assertEqual(command[command.index("--concurrency") + 1], "32")
 
+    def test_input_size_is_forwarded_and_validated(self):
+        load_generator = Path("/tmp/inferserve_load_generator")
+        csv_path = Path("/tmp/requests.csv")
+        command = build_load_generator_command(
+            load_generator,
+            {"name": "mlp", "pattern": "fixed-rate", "count": 5, "rate": 10, "input_size": 128},
+            csv_path,
+        )
+        self.assertIn("--input-size", command)
+        self.assertEqual(command[command.index("--input-size") + 1], "128")
+        for input_size in (0, 4097):
+            with self.subTest(input_size=input_size):
+                with self.assertRaisesRegex(ValueError, "input_size"):
+                    build_load_generator_command(
+                        load_generator,
+                        {"name": "invalid", "pattern": "burst", "count": 5, "input_size": input_size},
+                        csv_path,
+                    )
+
         for concurrency in (0, 65):
             with self.subTest(concurrency=concurrency):
                 with self.assertRaisesRegex(ValueError, "concurrency"):

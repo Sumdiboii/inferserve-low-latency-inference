@@ -38,6 +38,9 @@ public:
         {
             std::lock_guard lock(mutex_);
             inference_count_ += batch.size();
+            if (!batch.empty()) {
+                last_input_size_ = batch.front().size();
+            }
         }
         condition_.notify_all();
         return std::vector<inferserve::Data>(batch.size(), inferserve::Data{1.0F});
@@ -52,10 +55,17 @@ public:
         return condition_.wait_for(lock, std::chrono::seconds(2), [&] { return inference_count_ >= count; });
     }
 
+    [[nodiscard]] std::size_t last_input_size() const
+    {
+        std::lock_guard lock(mutex_);
+        return last_input_size_;
+    }
+
 private:
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     std::condition_variable condition_;
     std::size_t inference_count_ = 0;
+    std::size_t last_input_size_ = 0;
 };
 
 class FailingBackend final : public inferserve::Backend {
@@ -116,6 +126,22 @@ TEST(HttpTransport, SendsOpenAndClosedLoopRequestsThroughServerRuntime)
     EXPECT_TRUE(backend_processed_requests);
     EXPECT_LE(closed_records.front().scheduled_arrival, closed_records.front().actual_send);
     EXPECT_LE(closed_records.front().actual_send, closed_records.front().completion);
+}
+
+TEST(HttpTransport, SendsConfiguredInputShapeThroughTheRealServerPath)
+{
+    RecordingBackend backend;
+    inferserve::ServerRuntime runtime(backend, 0);
+    std::atomic<bool> shutdown_requested{false};
+    std::thread server_thread([&] { runtime.run(&shutdown_requested); });
+
+    const auto result = inferserve::load_generator::send_infer_request(
+        "127.0.0.1", runtime.port(), std::chrono::milliseconds(1), 128);
+    shutdown_requested.store(true, std::memory_order_relaxed);
+    server_thread.join();
+
+    EXPECT_TRUE(result.success) << result.error;
+    EXPECT_EQ(backend.last_input_size(), 128U);
 }
 
 TEST(HttpTransport, RejectsNonPositiveCompletionPollingInterval)
