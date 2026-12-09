@@ -83,6 +83,14 @@ values are nanoseconds; summary values are milliseconds. Do not add server
 stage durations to the client latency or describe them as client latency.
 Configuration aggregates retain the same distinction with
 `client_observed_latency_ms` and `server_stage_mean_ms_across_runs`.
+Each run entry also embeds a `provenance` object next to its measurements. It
+contains the declared run configuration, resolved server/model configuration,
+source revision and dirty-tree fingerprint, and hashes for the experiment,
+effective run configuration, and load-generator executable. Its
+`load_generator_metadata` member contains environment details such as the
+compiler, OS, CPU, and runtime settings. The sidecar path remains available in
+`metadata`; if no valid sidecar was produced, embedded load-generator metadata
+is null while declared configuration and source provenance remain present.
 
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and

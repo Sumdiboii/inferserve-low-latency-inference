@@ -206,6 +206,7 @@ def collect_source_provenance(repository_root: Path) -> dict[str, Any]:
 
 def enrich_metadata_sidecar(
     metadata_path: Path,
+    run_configuration: dict[str, Any],
     server_configuration: dict[str, Any] | None,
     source_provenance: dict[str, Any],
     experiment_config_sha256: str,
@@ -227,6 +228,7 @@ def enrich_metadata_sidecar(
         else None
     )
     metadata["server_configuration"] = server_configuration
+    metadata["run_configuration"] = run_configuration
     metadata["server_configuration_status"] = (
         "declared in experiment configuration; listening server process not verified"
         if server_configuration is not None
@@ -420,7 +422,7 @@ def read_server_measurements(csv_path: Path) -> dict[str, Any]:
     }
 
 
-def validate_run_artifacts(csv_path: Path, metadata_path: Path) -> None:
+def validate_run_artifacts(csv_path: Path, metadata_path: Path) -> dict[str, Any]:
     with csv_path.open("r", newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
         if reader.fieldnames is None:
@@ -436,6 +438,7 @@ def validate_run_artifacts(csv_path: Path, metadata_path: Path) -> None:
         metadata = json.load(source)
     if not isinstance(metadata, dict):
         raise ValueError("metadata sidecar is not a JSON object")
+    return metadata
 
 
 def aggregate_configuration(
@@ -505,7 +508,7 @@ def run_experiment(
     repository_root = Path(__file__).resolve().parent.parent
     source_provenance = collect_source_provenance(repository_root)
     experiment_config_sha256 = hashlib.sha256(config_path.read_bytes()).hexdigest()
-    run_contexts: dict[str, tuple[dict[str, Any] | None, str]] = {}
+    run_contexts: dict[str, tuple[dict[str, Any] | None, dict[str, Any], str]] = {}
     for run in runs:
         name = require_string(run, "name", "<unnamed>")
         server_configuration = server_configuration_for_run(config, run, name, repository_root)
@@ -521,6 +524,7 @@ def run_experiment(
         ).encode("utf-8")
         run_contexts[name] = (
             server_configuration,
+            run,
             hashlib.sha256(effective_configuration).hexdigest(),
         )
 
@@ -567,6 +571,21 @@ def run_experiment(
                     stage: None for stage in SERVER_STAGE_COLUMNS
                 },
             }
+            server_configuration, run_configuration, run_configuration_sha256 = run_contexts[name]
+            run_provenance: dict[str, Any] = {
+                "run_configuration": run_configuration,
+                "server_configuration": server_configuration,
+                "model_sha256": (
+                    server_configuration.get("model_sha256")
+                    if server_configuration is not None
+                    else None
+                ),
+                "source": source_provenance,
+                "experiment_config_sha256": experiment_config_sha256,
+                "run_configuration_sha256": run_configuration_sha256,
+                "load_generator_executable_sha256": load_generator_executable_sha256,
+                "load_generator_metadata": None,
+            }
 
             try:
                 run_dir.mkdir(parents=True, exist_ok=True)
@@ -590,16 +609,18 @@ def run_experiment(
                 if completed.returncode == 0 and not missing:
                     status = "succeeded"
                     try:
-                        server_configuration, run_configuration_sha256 = run_contexts[name]
                         enrich_metadata_sidecar(
                             metadata_path,
+                            run_configuration,
                             server_configuration,
                             source_provenance,
                             experiment_config_sha256,
                             run_configuration_sha256,
                             load_generator_executable_sha256,
                         )
-                        validate_run_artifacts(csv_path, metadata_path)
+                        run_provenance["load_generator_metadata"] = validate_run_artifacts(
+                            csv_path, metadata_path
+                        )
                         server_measurements = read_server_measurements(csv_path)
                         latencies, throughput = load_metrics(csv_path)
                         if latencies:
@@ -646,6 +667,7 @@ def run_experiment(
                 "client_observed_latency_ms": client_observed_latency_ms,
                 "throughput_requests_per_second": throughput if status == "succeeded" else None,
                 "detail": detail,
+                "provenance": run_provenance,
                 **server_measurements,
             }
             if completed is not None:

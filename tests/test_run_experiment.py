@@ -117,7 +117,8 @@ for index in range(request_count):
     )
 csv_path.write_text("\\n".join(rows) + "\\n", encoding="utf-8")
 Path(str(csv_path) + ".metadata.json").write_text(
-    '{"traffic_pattern": "burst"}\\n',
+    '{"traffic_pattern": "burst", "build": {"compiler": "fixture", '
+    '"operating_system": "fixture"}, "cpu_model": "fixture CPU"}\\n',
     encoding="utf-8",
 )
 """,
@@ -406,6 +407,11 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 json.dumps({
                     "load_generator": executable.name,
                     "output_dir": "results",
+                    "server": {
+                        "backend": "synthetic",
+                        "max_batch_size": 1,
+                        "max_batch_delay_ms": 0,
+                    },
                     "runs": [{"name": "summary-run", "pattern": "burst", "count": 3}],
                 }),
                 encoding="utf-8",
@@ -441,6 +447,27 @@ Path(str(csv_path) + ".metadata.json").write_text(
             self.assertEqual(
                 run_summary["server_stage_timings_ms"]["execution"]["sample_count"],
                 3,
+            )
+            provenance = run_summary["provenance"]
+            self.assertEqual(
+                provenance["run_configuration"],
+                {"name": "summary-run", "pattern": "burst", "count": 3},
+            )
+            self.assertEqual(provenance["server_configuration"]["backend"], "synthetic")
+            self.assertIsNone(provenance["model_sha256"])
+            self.assertRegex(provenance["source"]["source_revision"], r"^[0-9a-f]{40,64}$")
+            self.assertRegex(provenance["experiment_config_sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(
+                provenance["load_generator_metadata"]["run_configuration"],
+                provenance["run_configuration"],
+            )
+            self.assertEqual(
+                provenance["load_generator_metadata"]["build"]["compiler"],
+                "fixture",
+            )
+            self.assertEqual(
+                provenance["load_generator_metadata"]["cpu_model"],
+                "fixture CPU",
             )
 
     def test_header_only_csv_is_marked_failed(self):

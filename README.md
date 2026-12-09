@@ -734,7 +734,8 @@ The runner executes each named configuration three times and writes:
 - one `requests.csv` per repetition;
 - one `requests.csv.metadata.json` sidecar per CSV;
 - `experiment-summary.json` with run status and aggregates, including each
-  run's actual batch-size histogram and server-stage timing distributions.
+  run's actual batch-size histogram, server-stage timing distributions, and
+  provenance.
 
 The summary keeps timing scopes in separate fields. Per-run
 `client_observed_latency_ms` contains p50, p95, and p99 from scheduled arrival
@@ -753,6 +754,15 @@ maximum, and sample count. Configuration aggregates keep the scopes distinct:
 percentiles, while `server_stage_mean_ms_across_runs` summarizes successful
 runs' server-stage means. The histogram sums measured request rows across
 successful runs.
+
+Every run entry also carries a `provenance` object beside its measurements.
+It includes the declared run configuration, resolved server configuration
+(including model and executable hashes when applicable), source revision and
+dirty-tree fingerprint, and configuration/executable hashes. The embedded
+`load_generator_metadata` records environment details such as compiler, OS,
+CPU, and runtime settings. A synthetic run has a null model hash. If no valid
+metadata sidecar was produced, that embedded field remains null while the
+declared configuration and source provenance are still available.
 
 Checked-in configurations are available for:
 
