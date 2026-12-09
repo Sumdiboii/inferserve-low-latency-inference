@@ -79,7 +79,10 @@
     },
     {
       "name": "asan",
-      "configurePreset": "asan"
+      "configurePreset": "asan",
+      "environment": {
+        "LSAN_OPTIONS": "suppressions=${sourceDir}/tests/lsan_onnxruntime.supp"
+      }
     },
     {
       "name": "tsan",

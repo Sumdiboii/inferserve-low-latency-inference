@@ -31,6 +31,8 @@ jobs:
       - name: Build
         run: cmake --build --preset asan --parallel 2
       - name: Run full CTest suite under AddressSanitizer
+        env:
+          LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/lsan_onnxruntime.supp
         run: ctest --preset asan --output-on-failure
       - name: Upload CTest logs on failure
         if: failure()

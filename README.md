@@ -872,9 +872,12 @@ baseline.
 The focused concurrency tests also passed under ThreadSanitizer after the
 backend serialization and atomic shutdown-flag changes. The ONNX Runtime
 binary is not sanitizer-instrumented, so this does not validate its internal
-allocator accesses. CI now runs the full CTest suite under AddressSanitizer
-and the server-labeled C++ tests under ThreadSanitizer; the latter builds the
-server with the pinned ONNX Runtime dependency enabled.
+allocator accesses, and the ASan test preset suppresses a 192-byte exit-time
+leak inside `libonnxruntime.so` via
+[`tests/lsan_onnxruntime.supp`](tests/lsan_onnxruntime.supp) while keeping
+LeakSanitizer active for all InferServe code. CI now runs the full CTest suite
+under AddressSanitizer and the server-labeled C++ tests under ThreadSanitizer;
+the latter builds the server with the pinned ONNX Runtime dependency enabled.
 
 Run the full configured test suite with:
 

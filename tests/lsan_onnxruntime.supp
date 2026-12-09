@@ -1,0 +1,5 @@
+# Prebuilt ONNX Runtime CPU 1.20.1 retains two 96-byte calloc allocations across
+# process exit; suppress only that uninstrumented shared library so LeakSanitizer
+# continues checking all InferServe code.
+leak:libonnxruntime.so
+
