@@ -73,6 +73,40 @@ configuration, and the load-generator executable hash. Build/source hashes
 identify the state used to produce the artifact but do not by themselves make a
 dirty tree reconstructable; preserve the corresponding source changes as well.
 
+Experiment summaries use separate names for client- and server-side timing.
+Each run's `client_observed_latency_ms` contains p50/p95/p99 measured from
+scheduled arrival until the client observes completion. It includes client
+dispatch delay, HTTP exchanges, and completion-poll detection. The separate
+`server_stage_timings_ms` field summarizes queue wait, batch wait, dispatch
+wait, and execution values reported by the server in the request CSV. CSV
+values are nanoseconds; summary values are milliseconds. Do not add server
+stage durations to the client latency or describe them as client latency.
+Configuration aggregates retain the same distinction with
+`client_observed_latency_ms` and `server_stage_mean_ms_across_runs`.
+Each run entry also embeds a `provenance` object next to its measurements. It
+contains the declared run configuration, resolved server/model configuration,
+source revision and dirty-tree fingerprint, and hashes for the experiment,
+effective run configuration, and load-generator executable. Its
+`load_generator_metadata` member contains environment details such as the
+compiler, OS, CPU, and runtime settings. The sidecar path remains available in
+`metadata`; if no valid sidecar was produced, embedded load-generator metadata
+is null while declared configuration and source provenance remain present.
+The runner verifies that every non-empty CSV request row is accounted for by
+the configured `count`, and that marked warmup rows match `warmup_count`; a
+mismatch marks the run failed. Run and aggregate summaries report request,
+warmup, measured, and batch-size-observation counts. For each successful run,
+the batch histogram sum must equal the batch-size-observation count, which may
+be lower than measured request rows when the server did not report batch size.
+Configuration and top-level row totals include valid artifacts from successful
+runs and retain failed request rows that appear in those CSVs.
+Failed attempts remain in each configuration's run list with exit code,
+failure detail, artifact paths, and per-artifact availability flags. A
+configuration is complete only when all three repetitions succeed; its
+successful and failed run counts are both explicit. Aggregate performance
+metrics use successful runs only. Partial CSV or metadata files produced by a
+failed attempt remain available at the reported paths and do not turn the run
+into a success.
+
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and
 `throughput.svg` (successful measured requests per measured outcome-window
@@ -153,6 +187,22 @@ in [`../experiment-results/phase-d-registry-profile/RESULTS.md`](../experiment-r
 
 ## Metric interpretation
 
+The JSON experiment runner also writes a batch-size histogram and server-stage
+timing summary for each run. The histogram counts measured request rows by the
+server-reported actual batch size; it is request-weighted, not a count of batch
+events, and excludes warmup rows or rows without a batch-size observation.
+For each available server stage (`queue_wait`, `batch_wait`, `dispatch_wait`,
+and `execution`), the per-run summary reports mean, median, p50, p95, minimum,
+maximum, and sample count. CSV nanoseconds are converted to milliseconds.
+
+The configuration-level histogram sums request counts across successful runs.
+Its stage summary reports the median, minimum, and maximum of each successful
+run's stage mean, plus the number of runs contributing a value; it does not
+pool the individual timing samples across runs. These are server-reported
+intervals and remain distinct from the existing client-observed latency
+percentiles. Older CSVs without the stage or batch-size columns produce empty
+histograms or `null` stage summaries rather than fabricated measurements.
+
 The latency plot uses scheduled-arrival-to-client-observed-completion for
 successful dispatched measured requests. Server execution and pipeline
 intervals are available in the added CSV fields but are not what the latency
@@ -206,7 +256,9 @@ offered load. See the capacity-claim evidence and interpretation in
 New summaries produced by `scripts/run_experiment.py` contain absolute `csv`
 and `metadata` paths because the runner resolves the output directory. Those
 paths are metadata only; plotting still consumes the CSV files supplied on the
-command line. Checked-in summaries may use relative paths for portability.
+command line. Checked-in aggregate summaries use repository-relative paths for
+portability; raw per-run metadata sidecars retain their captured environment
+provenance.
 
 Run its focused parser and plot-output tests with:
 

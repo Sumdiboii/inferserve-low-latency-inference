@@ -162,6 +162,27 @@ std::string diagnostics_json(const CompletionDiagnostics& diagnostics)
         ",\"execution_ns\":" + value_or_null(diagnostics.execution);
 }
 
+std::string runtime_metrics_json(const RuntimeMetricsSnapshot& metrics)
+{
+    std::string batches = "{";
+    bool first = true;
+    for (const auto& [batch_size, count] : metrics.dispatched_batch_counts) {
+        if (!first) {
+            batches += ',';
+        }
+        first = false;
+        batches += "\"" + std::to_string(batch_size) + "\":" + std::to_string(count);
+    }
+    batches += '}';
+    return "{\"queue_wait_samples\":" + std::to_string(metrics.queue_wait_samples) +
+        ",\"queue_wait_total_ns\":" + std::to_string(metrics.queue_wait_total.count()) +
+        ",\"dispatched_batch_counts\":" + batches +
+        ",\"execution_samples\":" + std::to_string(metrics.execution_samples) +
+        ",\"execution_total_ns\":" + std::to_string(metrics.execution_total.count()) +
+        ",\"admission_rejected_requests\":" +
+        std::to_string(metrics.rejected_requests) + "}";
+}
+
 bool receive_more(int client,
                   std::array<char, 2048>& buffer,
                   std::string& request,
@@ -235,6 +256,7 @@ void send_all(int socket, std::string_view data)
 void handle_client(int client,
                    RequestAdmission& admission,
                    CompletionRegistry* completion_registry,
+                   RuntimeMetrics* metrics,
                    std::atomic<std::uint64_t>& next_request_id,
                    const std::atomic<bool>& stopping,
                    const std::atomic<bool>* shutdown_requested)
@@ -278,6 +300,12 @@ void handle_client(int client,
         send_all(client, response(400, "Bad Request", "{\"error\":\"bad request\"}"));
     } else if (method == "GET" && path == "/health") {
         send_all(client, response(200, "OK", "{\"status\":\"ok\"}"));
+    } else if (method == "GET" && path == "/metrics") {
+        if (metrics == nullptr) {
+            send_all(client, response(503, "Service Unavailable", "{\"error\":\"metrics unavailable\"}"));
+        } else {
+            send_all(client, response(200, "OK", runtime_metrics_json(metrics->snapshot())));
+        }
     } else if (method == "GET" && path.starts_with("/results/")) {
         const std::string_view request_id_text = path.substr(std::string_view("/results/").size());
         std::uint64_t request_id_value = 0;
@@ -400,7 +428,13 @@ HttpServer::HttpServer(RequestAdmission& admission, std::uint16_t port)
 
 HttpServer::HttpServer(RequestAdmission& admission, std::uint16_t port,
                        CompletionRegistry* completion_registry)
-    : admission_(admission), completion_registry_(completion_registry)
+    : HttpServer(admission, port, completion_registry, nullptr)
+{
+}
+
+HttpServer::HttpServer(RequestAdmission& admission, std::uint16_t port,
+                       CompletionRegistry* completion_registry, RuntimeMetrics* metrics)
+    : admission_(admission), completion_registry_(completion_registry), metrics_(metrics)
 {
     socket_ = ::socket(AF_INET, SOCK_STREAM, 0);
     if (socket_ < 0) {
@@ -453,7 +487,7 @@ void HttpServer::run(const std::atomic<bool>* shutdown_requested)
         for (std::size_t index = 0; index < kClientWorkerCount; ++index) {
             client_workers.emplace_back([this, shutdown_requested] {
                 while (std::optional<int> client = clients_.pop()) {
-                    handle_client(*client, admission_, completion_registry_, next_request_id_,
+                    handle_client(*client, admission_, completion_registry_, metrics_, next_request_id_,
                                   stopping_, shutdown_requested);
                     ::close(*client);
                 }

@@ -8,6 +8,7 @@
 
 #include <inferserve/bounded_queue.hpp>
 #include <inferserve/request_admission.hpp>
+#include <inferserve/runtime_metrics.hpp>
 
 namespace inferserve {
 
@@ -17,6 +18,8 @@ class HttpServer {
 public:
     HttpServer(RequestAdmission& admission, std::uint16_t port);
     HttpServer(RequestAdmission& admission, std::uint16_t port, CompletionRegistry* completion_registry);
+    HttpServer(RequestAdmission& admission, std::uint16_t port,
+               CompletionRegistry* completion_registry, RuntimeMetrics* metrics);
     ~HttpServer();
 
     HttpServer(const HttpServer&) = delete;
@@ -31,6 +34,7 @@ private:
     std::uint16_t port_ = 0;
     RequestAdmission& admission_;
     CompletionRegistry* completion_registry_ = nullptr;
+    RuntimeMetrics* metrics_ = nullptr;
     BoundedQueue<int> clients_{64};
     std::atomic<std::uint64_t> next_request_id_{1};
     std::atomic<bool> stopping_{false};

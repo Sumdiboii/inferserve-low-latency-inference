@@ -95,7 +95,7 @@ performance, or general batching speedup.
 | Batch dispatch | A bounded dispatch queue separates batch formation from execution. |
 | Worker pool | A configurable worker pool (default 1) drains dispatched batches and invokes one shared backend instance; `--worker-count` sets its size. |
 | Backend abstraction | The same runtime can use controlled synthetic work or real ONNX Runtime CPU inference. |
-| HTTP server | A thin adapter accepts `/infer` requests and exposes completion through `/results/{request_id}`. |
+| HTTP server | A thin adapter accepts `/infer`, exposes completion through `/results/{request_id}`, and serves aggregate runtime metrics at `/metrics`. |
 | Independent load generation | Fixed-rate, burst, and Poisson patterns are available; fixed-rate is the Phase 10 open-loop workload. |
 | Decoupled HTTP open-loop execution | Admission submission and terminal completion polling use separate worker pools; `--concurrency` controls each pool (default 4, maximum 64). |
 | Closed-loop generation | A one-outstanding-request mode waits for completion before scheduling the next request. |
@@ -171,7 +171,7 @@ The implementation details and design boundaries are documented in
 | Backend interface | Define inference ownership | Scheduling is outside the backend; `infer()` receives a complete batch | [`backend.hpp`](include/inferserve/backend.hpp) |
 | Synthetic backend | Controlled non-model work | Useful for queueing experiments; it must not be presented as model inference | [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp) |
 | ONNX Runtime backend | Real CPU model execution | Pinned ONNX Runtime 1.20.1, one shared session, dynamic batch packing/scattering | [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) |
-| HTTP adapter | Translate HTTP to core operations | `/infer` acknowledges admission; `/results/{id}` returns completion state | [`http_server.cpp`](src/http_server.cpp) |
+| HTTP adapter | Translate HTTP to core operations | `/infer` acknowledges admission; `/results/{id}` returns completion state; `/metrics` returns aggregate runtime counters | [`http_server.cpp`](src/http_server.cpp) |
 | Load generator | Produce traffic and measurements | Configurable open-loop HTTP submission and polling pools; closed-loop mode has one outstanding request | [`open_loop_executor.cpp`](src/load_generator/open_loop_executor.cpp), [`closed_loop_executor.cpp`](src/load_generator/closed_loop_executor.cpp) |
 
 ## System requirements and supported behavior
@@ -329,6 +329,14 @@ The generator sends `/infer`, receives the request ID, and polls
 TCP connection, so the measured completion latency includes connection and
 polling overhead.
 
+The server also exposes a process-wide aggregate snapshot at
+`GET /metrics`. It returns queue-wait and execution sample counts and total
+nanoseconds, dispatched batch counts keyed by batch size, and admission
+rejections. Values accumulate since process start and are snapshots of the
+server runtime; they are not per-experiment counters. Query this endpoint
+before and after a workload to compare deltas. It is intended for inspection,
+not high-frequency polling, and does not replace per-request CSV data.
+
 ### Load-generator patterns
 
 ```text
@@ -369,7 +377,7 @@ shutdown. `--worker-count <N>` configures the inference pool and defaults to
 | Batching | [`batcher.hpp`](include/inferserve/batcher.hpp) | Compatible requests are grouped up to the configured size/deadline. |
 | Dispatch and execution | [`batch_dispatch_queue.hpp`](include/inferserve/batch_dispatch_queue.hpp), [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp) | Separates forming a batch from running it. |
 | Backend boundary | [`backend.hpp`](include/inferserve/backend.hpp), [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp), [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) | One shared backend is borrowed by the worker pool. |
-| HTTP | [`http_server.cpp`](src/http_server.cpp) | Four client worker threads, `/infer`, and `/results/{id}` routes. |
+| HTTP | [`http_server.cpp`](src/http_server.cpp) | Four client worker threads, `/infer`, `/results/{id}`, and `/metrics` routes. |
 | Load generation | [`traffic_pattern.cpp`](src/load_generator/traffic_pattern.cpp), [`open_loop_executor.cpp`](src/load_generator/open_loop_executor.cpp), [`closed_loop_executor.cpp`](src/load_generator/closed_loop_executor.cpp) | Scheduling is outside server state. |
 | Transport and statistics | [`http_transport.cpp`](src/load_generator/http_transport.cpp), [`performance_stats.cpp`](src/load_generator/performance_stats.cpp), [`dispatch_lag.cpp`](src/load_generator/dispatch_lag.cpp) | Completion polling, latency, throughput, failures, and send lag. |
 
@@ -733,7 +741,54 @@ The runner executes each named configuration three times and writes:
 
 - one `requests.csv` per repetition;
 - one `requests.csv.metadata.json` sidecar per CSV;
-- `experiment-summary.json` with run status and aggregates.
+- `experiment-summary.json` with run status and aggregates, including each
+  run's actual batch-size histogram, server-stage timing distributions, and
+  provenance.
+
+The summary keeps timing scopes in separate fields. Per-run
+`client_observed_latency_ms` contains p50, p95, and p99 from scheduled arrival
+to observed completion; this includes client dispatch delay, HTTP exchanges,
+and completion-poll detection. Per-run `server_stage_timings_ms` summarizes
+server-reported queue wait, batch wait, dispatch wait, and execution durations
+from the request CSV. Those fields are nanoseconds in the CSV and milliseconds
+in the summary. Server-stage timings are not components to add to or substitute
+for client-observed latency.
+
+The batch-size histogram counts measured request rows by the actual batch size
+reported by the server; it excludes warmup rows and rows without a batch-size
+measurement. Each server-stage summary reports mean, median, p50, p95, minimum,
+maximum, and sample count. Configuration aggregates keep the scopes distinct:
+`client_observed_latency_ms` summarizes each successful run's latency
+percentiles, while `server_stage_mean_ms_across_runs` summarizes successful
+runs' server-stage means. The histogram sums measured request rows across
+successful runs.
+
+Every run entry also carries a `provenance` object beside its measurements.
+It includes the declared run configuration, resolved server configuration
+(including model and executable hashes when applicable), source revision and
+dirty-tree fingerprint, and configuration/executable hashes. The embedded
+`load_generator_metadata` records environment details such as compiler, OS,
+CPU, and runtime settings. A synthetic run has a null model hash. If no valid
+metadata sidecar was produced, that embedded field remains null while the
+declared configuration and source provenance are still available.
+
+The runner checks each CSV's non-empty request-row total against the configured
+`count`, and its warmup-row total against `warmup_count`. A mismatch marks that
+run failed. Run and configuration summaries expose request, warmup, measured,
+and batch-size-observation counts. The histogram total must equal the number of
+measured rows with a reported batch size; measured rows without one are counted
+separately. Configuration and top-level row totals include valid CSV artifacts
+from successful runs, while request failures recorded as CSV rows remain part
+of those row totals.
+
+Failed attempts remain in each configuration's `runs` array with their exit
+code, failure detail, CSV/metadata paths, and booleans showing whether each
+artifact exists. A configuration is `incomplete` unless all three repetitions
+succeed; `successful_runs` and `failed_runs` are explicit. Aggregate latency,
+throughput, and server timings use successful runs only, so review the
+incomplete status and failed-run entries alongside aggregate values. Partial
+CSV and metadata files from a failed attempt remain available at the reported
+paths.
 
 Checked-in configurations are available for:
 
@@ -805,16 +860,13 @@ the load-generator executors, transport, CSV export, dispatch lag, traffic
 patterns, and performance statistics. CTest also registers the Python parser
 and experiment-runner tests.
 
-Latest local verification (2026-12-03): all 131 discovered CTest tests passed
-in the Release validation build. The Python plot-parser tests passed 10/10 and
-experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
-benchmark previously completed for batch sizes 1 and 3 with output checksum
-`3850.000000`; its one-run latency sample is recorded in
-[`benchmarks/README.md`](benchmarks/README.md). That microbenchmark is a smoke
-measurement and should not be treated as a portable performance baseline. The
-current configured test inventory discovers 138 CTest cases; the 2026-12-03
-result predates the latest concurrency test additions and is not a pass claim
-for all 138 cases.
+Latest local verification (2026-12-09): all 147 discovered CTest tests passed
+in the Release validation build, including the C++ and Python tests. The
+standalone ONNX Runtime batch benchmark previously completed for batch sizes 1
+and 3 with output checksum `3850.000000`; its one-run latency sample is
+recorded in [`benchmarks/README.md`](benchmarks/README.md). That microbenchmark
+is a smoke measurement and should not be treated as a portable performance
+baseline.
 The focused concurrency tests also passed under ThreadSanitizer after the
 backend serialization and atomic shutdown-flag changes. The ONNX Runtime
 binary is not sanitizer-instrumented, so this does not validate its internal
@@ -987,6 +1039,7 @@ end-to-end throughput claim. Raw samples and reproduction details are in
 | --- | --- |
 | Completed | Serving-systems prototype: request lifecycle, bounded admission/dispatch, dynamic batching, ONNX Runtime CPU, HTTP completion polling, and open-/closed-loop load generation. |
 | Completed | Phase D performance evidence: frozen non-Identity MLP baseline, repeated polling/batching/worker comparisons, and focused backend and completion-registry profiles with raw artifacts. Results include one supported client-visible polling-tail improvement; batching and worker scaling showed no gain for this fixture. |
+| Completed | Phase E inspectable results: batch and server-stage summaries, client/server timing separation, run provenance, consistency checks, retained failed-run artifacts, and an aggregate `/metrics` endpoint. |
 | Deferred | Persistent HTTP connection reuse is documented but not benchmarked because the current server would pin one of its four HTTP workers while a client waits between polls. Broader models, backends, and workload/hardware combinations remain future work. |
 | Out of scope | Distributed serving, orchestration, autoscaling, and production deployment features. |
 

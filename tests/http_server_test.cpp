@@ -202,6 +202,51 @@ TEST(HttpServer, RegistersHealthAndInferenceEndpoints)
     EXPECT_FALSE(rejection_was_queued);
 }
 
+TEST(HttpServer, ExposesRuntimeMetricsSnapshot)
+{
+    inferserve::RuntimeMetrics metrics;
+    metrics.record_queue_wait(std::chrono::nanoseconds(120));
+    metrics.record_queue_wait(std::chrono::nanoseconds(80));
+    metrics.record_dispatched_batch(2);
+    metrics.record_dispatched_batch(2);
+    metrics.record_dispatched_batch(4);
+    metrics.record_execution(std::chrono::nanoseconds(900));
+    metrics.record_rejection();
+
+    inferserve::CompletionRegistry registry(4, std::chrono::minutes(1));
+    inferserve::RequestAdmission admission(1, &metrics, &registry);
+    inferserve::HttpServer server(admission, 0, &registry, &metrics);
+    std::thread server_thread([&server] { server.run(); });
+
+    const std::string response = get_response(
+        server.port(), "GET /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    server.stop();
+    server_thread.join();
+
+    EXPECT_NE(response.find("HTTP/1.1 200 OK"), std::string::npos);
+    EXPECT_NE(response.find("\"queue_wait_samples\":2"), std::string::npos);
+    EXPECT_NE(response.find("\"queue_wait_total_ns\":200"), std::string::npos);
+    EXPECT_NE(response.find("\"dispatched_batch_counts\":{\"2\":2,\"4\":1}"), std::string::npos);
+    EXPECT_NE(response.find("\"execution_samples\":1"), std::string::npos);
+    EXPECT_NE(response.find("\"execution_total_ns\":900"), std::string::npos);
+    EXPECT_NE(response.find("\"admission_rejected_requests\":1"), std::string::npos);
+}
+
+TEST(HttpServer, MetricsEndpointReportsUnavailableWithoutRuntimeMetrics)
+{
+    inferserve::RequestAdmission admission(1);
+    inferserve::HttpServer server(admission, 0);
+    std::thread server_thread([&server] { server.run(); });
+
+    const std::string response = get_response(
+        server.port(), "GET /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    server.stop();
+    server_thread.join();
+
+    EXPECT_NE(response.find("HTTP/1.1 503 Service Unavailable"), std::string::npos);
+    EXPECT_NE(response.find("metrics unavailable"), std::string::npos);
+}
+
 TEST(HttpServer, RejectedRequestsDoNotEvictPollableCompletionResults)
 {
     inferserve::CompletionRegistry registry(1, std::chrono::minutes(1));
@@ -507,6 +552,13 @@ TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)
     if (inference_completed) {
         outputs = inference_result.get();
     }
+    const auto metrics_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (server.metrics().execution_samples == 0 &&
+           std::chrono::steady_clock::now() < metrics_deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    const std::string metrics_response = get_response(
+        server.port(), "GET /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n");
 
     const int signal_result = ::pthread_kill(server_thread.native_handle(), SIGUSR1);
     server_thread.join();
@@ -518,6 +570,8 @@ TEST(HttpServer, EndToEndInferenceRunsThroughOnnxBackend)
     ASSERT_TRUE(inference_completed);
     ASSERT_EQ(outputs.size(), 1U);
     EXPECT_EQ(outputs.front(), (inferserve::Data{1.5F, -2.25F}));
+    EXPECT_NE(metrics_response.find("HTTP/1.1 200 OK"), std::string::npos);
+    EXPECT_NE(metrics_response.find("\"execution_samples\":1"), std::string::npos);
 }
 
 TEST(HttpServer, RuntimeWorkerCountAllowsConcurrentInference)

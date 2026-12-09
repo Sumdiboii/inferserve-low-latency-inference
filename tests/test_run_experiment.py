@@ -7,12 +7,78 @@ from pathlib import Path
 from scripts.run_experiment import (
     aggregate_configuration,
     build_load_generator_command,
+    read_server_measurements,
     server_configuration_for_run,
     run_experiment,
 )
 
 
 class ExperimentRunnerTest(unittest.TestCase):
+    def test_server_measurement_summary_uses_measured_csv_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "requests.csv"
+            csv_path.write_text(
+                "request_index,warmup,server_batch_size,server_queue_wait_ns,"
+                "server_batch_wait_ns,server_dispatch_wait_ns,server_execution_ns\n"
+                "0,true,8,9000000,8000000,7000000,6000000\n"
+                "1,false,2,1000000,0,2000000,3000000\n"
+                "2,false,2,3000000,,4000000,5000000\n",
+                encoding="utf-8",
+            )
+
+            measurements = read_server_measurements(
+                csv_path,
+                expected_request_count=3,
+                expected_warmup_count=1,
+            )
+
+        self.assertEqual(measurements["request_row_count"], 3)
+        self.assertEqual(measurements["warmup_request_row_count"], 1)
+        self.assertEqual(measurements["measured_request_row_count"], 2)
+        self.assertEqual(measurements["batch_size_observation_count"], 2)
+        self.assertEqual(measurements["measured_rows_without_batch_size"], 0)
+        self.assertEqual(measurements["actual_batch_size_histogram"], {"2": 2})
+        queue_wait = measurements["server_stage_timings_ms"]["queue_wait"]
+        self.assertEqual(queue_wait["mean_ms"], 2.0)
+        self.assertEqual(queue_wait["median_ms"], 2.0)
+        self.assertEqual(queue_wait["p50_ms"], 1.0)
+        self.assertEqual(queue_wait["p95_ms"], 3.0)
+        self.assertEqual(queue_wait["minimum_ms"], 1.0)
+        self.assertEqual(queue_wait["maximum_ms"], 3.0)
+        self.assertEqual(queue_wait["sample_count"], 2)
+        self.assertEqual(
+            measurements["server_stage_timings_ms"]["batch_wait"]["mean_ms"],
+            0.0,
+        )
+        self.assertEqual(
+            measurements["server_stage_timings_ms"]["batch_wait"]["sample_count"],
+            1,
+        )
+        self.assertEqual(
+            measurements["server_stage_timings_ms"]["execution"]["mean_ms"],
+            4.0,
+        )
+
+    def test_server_measurement_summary_rejects_request_count_mismatch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "requests.csv"
+            csv_path.write_text(
+                "warmup,server_batch_size\nfalse,1\nfalse,1\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "expected 3, found 2"):
+                read_server_measurements(csv_path, expected_request_count=3)
+
+    def test_server_measurement_summary_rejects_invalid_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "requests.csv"
+            csv_path.write_text(
+                "warmup,server_batch_size,server_execution_ns\nfalse,0,not-a-time\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "server_batch_size must be positive"):
+                read_server_measurements(csv_path)
+
     def test_builds_load_generator_command_with_polling_interval(self):
         command = build_load_generator_command(
             Path("loadgen"),
@@ -48,22 +114,33 @@ from pathlib import Path
 args = sys.argv[1:]
 csv_index = args.index("--csv")
 csv_path = Path(args[csv_index + 1])
+request_count = int(args[1])
+warmup_count = int(args[args.index("--warmup-count") + 1])
 
-if "fail-run" in str(csv_path):
-    print("intentional load-generator failure", file=sys.stderr)
-    raise SystemExit(7)
+fail_after_artifacts = "fail-run" in str(csv_path)
 
 csv_path.parent.mkdir(parents=True, exist_ok=True)
-csv_path.write_text(
-    "request_index,scheduled_arrival_ms,completion_ms,error,warmup\\n"
-    "0,0,10,,false\\n"
-    "1,100,120,,false\\n",
-    encoding="utf-8",
-)
+rows = [
+    "request_index,scheduled_arrival_ms,completion_ms,error,warmup,success,dispatched,"
+    "server_batch_size,server_queue_wait_ns,server_batch_wait_ns,"
+    "server_dispatch_wait_ns,server_execution_ns"
+]
+for index in range(request_count):
+    warmup = "true" if index < warmup_count else "false"
+    rows.append(
+        f"{index},{index * 100},{index * 100 + 10},,{warmup},true,true,"
+        f"{1 + index % 2},{(index + 1) * 1000000},500000,"
+        f"{(index + 1) * 2000000},{(index + 1) * 3000000}"
+    )
+csv_path.write_text("\\n".join(rows) + "\\n", encoding="utf-8")
 Path(str(csv_path) + ".metadata.json").write_text(
-    '{"traffic_pattern": "burst"}\\n',
+    '{"traffic_pattern": "burst", "build": {"compiler": "fixture", '
+    '"operating_system": "fixture"}, "cpu_model": "fixture CPU"}\\n',
     encoding="utf-8",
 )
+if fail_after_artifacts:
+    print("intentional load-generator failure", file=sys.stderr)
+    raise SystemExit(7)
 """,
             encoding="utf-8",
         )
@@ -103,6 +180,24 @@ Path(str(csv_path) + ".metadata.json").write_text(
             )
             self.assertEqual(results[6]["exit_code"], 7)
             self.assertIn("intentional load-generator failure", results[6]["detail"])
+            failed_run_dir = root / "results" / "fail-run" / "run-1"
+            self.assertTrue((failed_run_dir / "requests.csv").is_file())
+            self.assertTrue((failed_run_dir / "requests.csv.metadata.json").is_file())
+            self.assertTrue(results[6]["csv_available"])
+            self.assertTrue(results[6]["metadata_available"])
+            self.assertEqual(results[6]["status"], "failed")
+            summary = json.loads(
+                (root / "results" / "experiment-summary.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(summary["status"], "incomplete")
+            self.assertEqual(summary["successful_runs"], 6)
+            self.assertEqual(summary["failed_runs"], 3)
+            fail_configuration = next(
+                item for item in summary["configurations"] if item["name"] == "fail-run"
+            )
+            self.assertEqual(fail_configuration["status"], "incomplete")
+            self.assertEqual(fail_configuration["successful_runs"], 0)
+            self.assertEqual(fail_configuration["failed_runs"], 3)
             for name in ("burst-one", "fixed-two"):
                 for repetition in range(1, 4):
                     run_dir = root / "results" / name / f"run-{repetition}"
@@ -267,18 +362,42 @@ Path(str(csv_path) + ".metadata.json").write_text(
         run_results = [
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
+                "client_observed_latency_ms": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
                 "throughput_requests_per_second": 100.0,
+                "actual_batch_size_histogram": {"1": 2},
+                "request_row_count": 3,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 3,
+                "batch_size_observation_count": 2,
+                "server_stage_timings_ms": {
+                    "queue_wait": {"mean_ms": 1.0},
+                },
             },
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 20.0, "p95": 30.0, "p99": 40.0},
+                "client_observed_latency_ms": {"p50": 20.0, "p95": 30.0, "p99": 40.0},
                 "throughput_requests_per_second": 120.0,
+                "actual_batch_size_histogram": {"2": 2},
+                "request_row_count": 3,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 3,
+                "batch_size_observation_count": 2,
+                "server_stage_timings_ms": {
+                    "queue_wait": {"mean_ms": 3.0},
+                },
             },
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 15.0, "p95": 25.0, "p99": 35.0},
+                "client_observed_latency_ms": {"p50": 15.0, "p95": 25.0, "p99": 35.0},
                 "throughput_requests_per_second": 110.0,
+                "actual_batch_size_histogram": {"1": 1},
+                "request_row_count": 3,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 3,
+                "batch_size_observation_count": 1,
+                "server_stage_timings_ms": {
+                    "queue_wait": {"mean_ms": 2.0},
+                },
             },
         ]
 
@@ -286,7 +405,7 @@ Path(str(csv_path) + ".metadata.json").write_text(
 
         self.assertEqual(summary["status"], "complete")
         self.assertEqual(summary["successful_runs"], 3)
-        self.assertEqual(summary["aggregate"]["latency_ms"]["p50"], {
+        self.assertEqual(summary["aggregate"]["client_observed_latency_ms"]["p50"], {
             "median": 15.0,
             "minimum": 10.0,
             "maximum": 20.0,
@@ -298,18 +417,30 @@ Path(str(csv_path) + ".metadata.json").write_text(
             "maximum": 120.0,
             "sample_count": 3,
         })
+        self.assertEqual(summary["aggregate"]["actual_batch_size_histogram"], {
+            "1": 3,
+            "2": 2,
+        })
+        self.assertEqual(summary["aggregate"]["request_row_count"], 9)
+        self.assertEqual(summary["aggregate"]["measured_request_row_count"], 9)
+        self.assertEqual(summary["aggregate"]["batch_size_observation_count"], 5)
+        self.assertEqual(summary["aggregate"]["measured_rows_without_batch_size"], 4)
+        self.assertEqual(
+            summary["aggregate"]["server_stage_mean_ms_across_runs"]["queue_wait"],
+            {"median": 2.0, "minimum": 1.0, "maximum": 3.0, "sample_count": 3},
+        )
 
     def test_incomplete_aggregation_uses_only_successful_runs(self):
         run_results = [
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
+                "client_observed_latency_ms": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
                 "throughput_requests_per_second": 100.0,
             },
-            {"status": "failed", "latency_percentiles": {}, "throughput_requests_per_second": None},
+            {"status": "failed", "client_observed_latency_ms": {}, "throughput_requests_per_second": None},
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 30.0, "p95": 40.0, "p99": 50.0},
+                "client_observed_latency_ms": {"p50": 30.0, "p95": 40.0, "p99": 50.0},
                 "throughput_requests_per_second": 140.0,
             },
         ]
@@ -318,8 +449,22 @@ Path(str(csv_path) + ".metadata.json").write_text(
 
         self.assertEqual(summary["status"], "incomplete")
         self.assertEqual(summary["successful_runs"], 2)
-        self.assertEqual(summary["aggregate"]["latency_ms"]["p50"]["median"], 20.0)
+        self.assertEqual(summary["aggregate"]["client_observed_latency_ms"]["p50"]["median"], 20.0)
         self.assertEqual(summary["aggregate"]["throughput_requests_per_second"]["median"], 120.0)
+
+    def test_aggregate_rejects_histogram_total_mismatch(self):
+        with self.assertRaisesRegex(ValueError, "aggregate batch histogram"):
+            aggregate_configuration(
+                "inconsistent",
+                [{
+                    "status": "succeeded",
+                    "actual_batch_size_histogram": {"1": 2},
+                    "batch_size_observation_count": 1,
+                    "request_row_count": 2,
+                    "measured_request_row_count": 2,
+                    "warmup_request_row_count": 0,
+                }],
+            )
 
     def test_machine_summary_artifact_is_written(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -330,6 +475,11 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 json.dumps({
                     "load_generator": executable.name,
                     "output_dir": "results",
+                    "server": {
+                        "backend": "synthetic",
+                        "max_batch_size": 1,
+                        "max_batch_delay_ms": 0,
+                    },
                     "runs": [{"name": "summary-run", "pattern": "burst", "count": 3}],
                 }),
                 encoding="utf-8",
@@ -342,7 +492,61 @@ Path(str(csv_path) + ".metadata.json").write_text(
             summary = json.loads(summary_path.read_text(encoding="utf-8"))
             self.assertEqual(summary["status"], "complete")
             self.assertEqual(summary["successful_runs"], 3)
+            self.assertEqual(summary["request_row_count"], 9)
+            self.assertEqual(summary["warmup_request_row_count"], 0)
+            self.assertEqual(summary["measured_request_row_count"], 9)
+            self.assertEqual(summary["batch_size_observation_count"], 9)
             self.assertEqual(summary["configurations"][0]["status"], "complete")
+            configuration = summary["configurations"][0]
+            self.assertIn("client_observed_latency_ms", configuration["aggregate"])
+            self.assertNotIn("latency_ms", configuration["aggregate"])
+            self.assertEqual(
+                configuration["aggregate"]["actual_batch_size_histogram"],
+                {"1": 6, "2": 3},
+            )
+            self.assertEqual(configuration["aggregate"]["request_row_count"], 9)
+            self.assertEqual(configuration["aggregate"]["measured_request_row_count"], 9)
+            self.assertEqual(configuration["aggregate"]["batch_size_observation_count"], 9)
+            self.assertEqual(
+                configuration["aggregate"]["server_stage_mean_ms_across_runs"]["queue_wait"],
+                {"median": 2.0, "minimum": 2.0, "maximum": 2.0, "sample_count": 3},
+            )
+            run_summary = configuration["runs"][0]
+            self.assertIn("client_observed_latency_ms", run_summary)
+            self.assertNotIn("latency_percentiles", run_summary)
+            self.assertEqual(
+                set(run_summary["client_observed_latency_ms"]),
+                {"p50", "p95", "p99"},
+            )
+            self.assertEqual(run_summary["actual_batch_size_histogram"], {"1": 2, "2": 1})
+            self.assertEqual(run_summary["request_row_count"], 3)
+            self.assertEqual(run_summary["measured_request_row_count"], 3)
+            self.assertEqual(run_summary["batch_size_observation_count"], 3)
+            self.assertEqual(
+                run_summary["server_stage_timings_ms"]["execution"]["sample_count"],
+                3,
+            )
+            provenance = run_summary["provenance"]
+            self.assertEqual(
+                provenance["run_configuration"],
+                {"name": "summary-run", "pattern": "burst", "count": 3},
+            )
+            self.assertEqual(provenance["server_configuration"]["backend"], "synthetic")
+            self.assertIsNone(provenance["model_sha256"])
+            self.assertRegex(provenance["source"]["source_revision"], r"^[0-9a-f]{40,64}$")
+            self.assertRegex(provenance["experiment_config_sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(
+                provenance["load_generator_metadata"]["run_configuration"],
+                provenance["run_configuration"],
+            )
+            self.assertEqual(
+                provenance["load_generator_metadata"]["build"]["compiler"],
+                "fixture",
+            )
+            self.assertEqual(
+                provenance["load_generator_metadata"]["cpu_model"],
+                "fixture CPU",
+            )
 
     def test_header_only_csv_is_marked_failed(self):
         with tempfile.TemporaryDirectory() as directory:

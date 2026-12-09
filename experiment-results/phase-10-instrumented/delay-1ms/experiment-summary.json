@@ -15,8 +15,8 @@
           "name": "delay-1ms",
           "repetition": 1,
           "status": "succeeded",
-          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-1/requests.csv",
-          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-1/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-1/requests.csv",
+          "metadata": "experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-1/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 469.48900000000003,
             "p95": 834.8789999999999,
@@ -30,8 +30,8 @@
           "name": "delay-1ms",
           "repetition": 2,
           "status": "succeeded",
-          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-2/requests.csv",
-          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-2/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-2/requests.csv",
+          "metadata": "experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-2/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 463.6479999999999,
             "p95": 810.9540000000002,
@@ -45,8 +45,8 @@
           "name": "delay-1ms",
           "repetition": 3,
           "status": "succeeded",
-          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-3/requests.csv",
-          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-3/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-3/requests.csv",
+          "metadata": "experiment-results/phase-10-instrumented/delay-1ms/delay-1ms/run-3/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 476.39699999999993,
             "p95": 869.0839999999998,
