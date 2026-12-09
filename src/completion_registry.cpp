@@ -47,11 +47,11 @@ void CompletionRegistry::record_terminal(RequestId request_id, Status status, st
         if (existing != terminal_order_.end()) {
             terminal_order_.erase(existing);
         }
-        terminal_order_.push_back(TerminalEntry{request_id, record, now});
+        terminal_order_.push_back(TerminalEntry{request_id, now});
         return;
     }
     terminal_[request_id.value()] = record;
-    terminal_order_.push_back(TerminalEntry{request_id, record, now});
+    terminal_order_.push_back(TerminalEntry{request_id, now});
 
     while (terminal_.size() > terminal_capacity_) {
         const auto oldest = terminal_order_.front();

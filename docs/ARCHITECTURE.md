@@ -3,8 +3,8 @@
 InferServe is a single-machine C++20 inference-serving systems prototype and
 measurement harness for studying admission, dynamic batching, queueing, and
 tail latency. It is not a production inference API or a general capacity
-benchmark. This document describes the **intended v1 architecture** and
-records implemented backend behavior below.
+benchmark. This document describes the **v1 architecture** and
+records implemented behavior below.
 
 ## Design boundaries
 
@@ -19,7 +19,7 @@ body share a fixed two-second receive deadline; incomplete requests receive
 
 The inference backend is also behind a boundary. A synthetic backend provides
 controlled, explicitly non-model work for experiments; it must never be
-presented as real model inference. A later ONNX Runtime CPU backend performs
+presented as real model inference. The ONNX Runtime CPU backend performs
 real model inference. Scheduling decides *when and where* work runs; a backend
 only executes an already dispatched batch.
 
@@ -107,7 +107,7 @@ fields rather than infer completion from admission alone.
 
 ## Components and responsibilities
 
-| Component | Primary responsibility | What it must not own | Relevant future phase |
+| Component | Primary responsibility | What it must not own | Phase |
 | --- | --- | --- | --- |
 | Foundation | Build, test, dependency, and documentation infrastructure | Request processing or inference behavior | 0 — Foundation |
 | Request lifecycle and admission | Request state, validation, acceptance/rejection boundaries | Batching policy, worker ownership, transport implementation | 1 — Core types and request lifecycle |
@@ -152,7 +152,8 @@ queue saturation; completion-queue saturation counts a submission worker that
 had to wait for space. Run output and metadata include both queue capacities,
 the worker count, callback and socket-send counts, HTTP admissions, and client
 user/system CPU time and utilization as a percentage of one core. Completion
-still includes the 10 ms polling interval and detection delay. A low configured
+still includes the configured polling interval (10 ms by default) and detection
+delay. A low configured
 concurrency can limit submission or result collection, so it must be recorded
 and checked when interpreting throughput. In closed-loop mode, one request is sent and
 completed before the next is scheduled, so its effective offered rate falls as
@@ -443,5 +444,5 @@ reference test compares in request order using `atol=1e-6` and `rtol=1e-5`.
 11. The worker pool borrows one shared backend; concurrent inference is part
     of the `Backend` contract.
 
-These are v1 design commitments. They do not assert that the corresponding
-components or measurements already exist in the current repository.
+These are v1 architectural commitments guiding the implemented system and
+measurement harness.

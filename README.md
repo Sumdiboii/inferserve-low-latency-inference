@@ -278,7 +278,7 @@ The server accepts a positional port and these options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `[port]` | `8080` | Listen on all interfaces. `0` asks the OS for an ephemeral port. |
+| `[port]` | `8080` | Listen on loopback (`127.0.0.1`). `0` asks the OS for an ephemeral port. |
 | `--backend synthetic\|onnx` | `synthetic` | Select the backend. |
 | `--model <path>` | empty | Required for ONNX; invalid with Synthetic. |
 | `--worker-count <N>` | `1` | Positive number of inference workers sharing the selected backend. |
@@ -804,6 +804,8 @@ Checked-in configurations are available for:
 - [`phase-11-batching-enabled.json`](experiments/phase-11-batching-enabled.json)
 - [`phase-b-worker-scaling-5000.json`](experiments/phase-b-worker-scaling-5000.json)
 - [`phase-b-worker-scaling.json`](experiments/phase-b-worker-scaling.json)
+- [`phase-d-baseline.json`](experiments/phase-d-baseline.json)
+- [`phase-d-low-latency.json`](experiments/phase-d-low-latency.json)
 
 The runner supports `--load-generator` and `--output-dir` overrides. Newly
 generated summaries contain absolute `csv` and `metadata` path strings because

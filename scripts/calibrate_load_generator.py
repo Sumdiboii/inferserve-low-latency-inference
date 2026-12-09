@@ -12,7 +12,6 @@ import platform
 import resource
 import statistics
 import subprocess
-import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

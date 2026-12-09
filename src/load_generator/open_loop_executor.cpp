@@ -250,8 +250,6 @@ std::vector<RequestTimestamps> execute_open_loop_async_with_results(
             RequestResult result;
             try {
                 result = task.submission.await_completion();
-                result.http_acknowledged =
-                    result.http_acknowledged || task.submission.result.http_acknowledged;
             } catch (...) {
                 callback_errors[task.request.index] = std::current_exception();
                 result = RequestResult{false, 0, "request completion callback failed"};

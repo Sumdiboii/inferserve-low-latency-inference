@@ -3,8 +3,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <thread>
-#include <vector>
 
 #include <inferserve/bounded_queue.hpp>
 #include <inferserve/request_admission.hpp>

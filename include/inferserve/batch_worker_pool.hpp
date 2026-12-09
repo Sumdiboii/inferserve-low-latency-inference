@@ -115,7 +115,7 @@ private:
                     if (completion_registry_ != nullptr) {
                         completion_registry_->record_terminal(
                             (*batch)[index].id, Status::Success, {},
-                            diagnostics_for((*batch)[index], batch->size()));
+                            make_completion_diagnostics((*batch)[index], batch->size()));
                     }
                 }
             } catch (...) {
@@ -145,32 +145,9 @@ private:
             if (completion_registry_ != nullptr) {
                 completion_registry_->record_terminal(
                     request.id, Status::BackendError, "backend error",
-                    diagnostics_for(request, batch.size()));
+                    make_completion_diagnostics(request, batch.size()));
             }
         }
-    }
-
-    static CompletionDiagnostics diagnostics_for(const Request& request, std::size_t batch_size)
-    {
-        CompletionDiagnostics diagnostics;
-        diagnostics.batch_size = batch_size;
-        if (request.enqueued.has_value() && request.dequeued.has_value()) {
-            diagnostics.queue_wait =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.dequeued - *request.enqueued);
-        }
-        if (request.dequeued.has_value() && request.batch_formed.has_value()) {
-            diagnostics.batch_wait =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.batch_formed - *request.dequeued);
-        }
-        if (request.batch_formed.has_value() && request.exec_start.has_value()) {
-            diagnostics.dispatch_wait =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.exec_start - *request.batch_formed);
-        }
-        if (request.exec_start.has_value() && request.exec_end.has_value()) {
-            diagnostics.execution =
-                std::chrono::duration_cast<std::chrono::nanoseconds>(*request.exec_end - *request.exec_start);
-        }
-        return diagnostics;
     }
 
     BatchDispatchQueue& dispatch_queue_;

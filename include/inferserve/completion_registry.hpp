@@ -33,6 +33,31 @@ struct CompletionRecord {
     CompletionDiagnostics diagnostics;
 };
 
+[[nodiscard]] inline CompletionDiagnostics make_completion_diagnostics(
+    const Request& request,
+    std::size_t batch_size)
+{
+    CompletionDiagnostics diagnostics;
+    diagnostics.batch_size = batch_size;
+    if (request.enqueued.has_value() && request.dequeued.has_value()) {
+        diagnostics.queue_wait =
+            std::chrono::duration_cast<std::chrono::nanoseconds>(*request.dequeued - *request.enqueued);
+    }
+    if (request.dequeued.has_value() && request.batch_formed.has_value()) {
+        diagnostics.batch_wait =
+            std::chrono::duration_cast<std::chrono::nanoseconds>(*request.batch_formed - *request.dequeued);
+    }
+    if (request.batch_formed.has_value() && request.exec_start.has_value()) {
+        diagnostics.dispatch_wait =
+            std::chrono::duration_cast<std::chrono::nanoseconds>(*request.exec_start - *request.batch_formed);
+    }
+    if (request.exec_start.has_value() && request.exec_end.has_value()) {
+        diagnostics.execution =
+            std::chrono::duration_cast<std::chrono::nanoseconds>(*request.exec_end - *request.exec_start);
+    }
+    return diagnostics;
+}
+
 class CompletionRegistry {
 public:
     CompletionRegistry(
@@ -52,7 +77,6 @@ public:
 private:
     struct TerminalEntry {
         RequestId request_id;
-        CompletionRecord record;
         TimePoint completed_at;
     };
 

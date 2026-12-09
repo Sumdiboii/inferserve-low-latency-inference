@@ -228,11 +228,16 @@ std::optional<int> parse_http_status(std::string_view response)
     return status;
 }
 
-RequestResult parse_admission_response(std::string_view response)
+struct AdmissionParseResult {
+    RequestResult result;
+    std::optional<std::uint64_t> request_id;
+};
+
+AdmissionParseResult parse_admission_response(std::string_view response)
 {
     const auto parsed_status = parse_http_status(response);
     if (!parsed_status.has_value()) {
-        return failure("invalid HTTP response: malformed status line");
+        return {failure("invalid HTTP response: malformed status line"), std::nullopt};
     }
     const int status = *parsed_status;
     if (status != 202) {
@@ -242,14 +247,14 @@ RequestResult parse_admission_response(std::string_view response)
             message += ": ";
             message += body;
         }
-        return failure(std::move(message), status);
+        return {failure(std::move(message), status), std::nullopt};
     }
 
     const auto request_id = parse_request_id(response_body(response));
     if (!request_id.has_value()) {
-        return failure("malformed HTTP 202 response: missing request_id", 202);
+        return {failure("malformed HTTP 202 response: missing request_id", 202), std::nullopt};
     }
-    return {true, 202, {}, true, false};
+    return {{true, 202, {}, true, false}, request_id};
 }
 
 std::optional<RequestResult> poll_once(std::string_view host, std::uint16_t port,
@@ -540,13 +545,9 @@ RequestSubmission submit_infer_request(std::string_view host, std::uint16_t port
         }
         response.append(buffer.data(), static_cast<std::size_t>(received));
     }
-    RequestResult admission = parse_admission_response(response);
-    if (!admission.success || admission.http_status != 202) {
+    auto [admission, request_id] = parse_admission_response(response);
+    if (!admission.success || admission.http_status != 202 || !request_id.has_value()) {
         return {std::move(admission), {}, socket_send, metrics};
-    }
-    const auto request_id = parse_request_id(response_body(response));
-    if (!request_id.has_value()) {
-        return {failure("malformed HTTP 202 response: missing request_id", 202), {}, socket_send, metrics};
     }
     admission.http_acknowledged = true;
     return {

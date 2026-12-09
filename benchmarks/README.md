@@ -32,6 +32,16 @@ successfully in the current Linux environment. Its measured output was:
 
 Output checksum: `3850.000000`. These are one-run local measurements; the
 container did not expose CPU-identification data, so they are a smoke result,
-not a portable performance baseline or a basis for a batching claim. The clean
-Debug build's full CTest run discovered and passed all 119 tests, including the
-HTTP/ONNX integration and Python runner/parser tests.
+not a portable performance baseline or a basis for a batching claim. That
+historical 2026-11-28 Debug build passed all 119 tests discovered at the time.
+
+## Other profiling targets
+
+- `inferserve_onnx_stage_profile` ([`onnx_runtime_stage_profile.cpp`](onnx_runtime_stage_profile.cpp)):
+  measures input packing, `Ort::Session::Run`, output validation/scattering, and
+  total call duration for a supplied ONNX model and writes per-call samples to
+  CSV.
+- `inferserve_completion_registry_profile`
+  ([`completion_registry_admission_profile.cpp`](completion_registry_admission_profile.cpp)):
+  measures `CompletionRegistry::record_pending` latency across 0 to 4,096
+  retained terminal records.

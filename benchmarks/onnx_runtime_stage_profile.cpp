@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstddef>
 #include <fstream>
-#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -13,7 +12,6 @@
 
 namespace {
 
-using Clock = std::chrono::steady_clock;
 using Timings = inferserve::OnnxRuntimeBackend::InferenceTimings;
 
 double percentile(std::vector<double> values, double quantile)

@@ -20,15 +20,15 @@ GoogleTest supplies tests. The current HTTP server uses POSIX sockets, and
 ONNX Runtime CPU provides the server's inference backend. The GoogleTest tag
 was checked against upstream.
 
-The two SHA-256 values are local integrity pins computed from these upstream
-bytes, not upstream-authenticated checksums or signatures; they detect changed
-bytes but do not independently establish release authenticity.
+The ONNX Runtime SHA-256 value is a local integrity pin computed from these
+upstream bytes, not an upstream-authenticated checksum or signature; it detects
+changed bytes but does not independently establish release authenticity.
 
-Run either script from any working directory; each derives the repository root
-from its location. Both need Bash, `wget`, and `sha256sum`; ONNX also needs
-Python 3.8+ and uses only its standard library. Re-running validates the
-installed package without downloading. A failed download, checksum, validation,
-or extraction leaves a valid existing package untouched.
+Run `scripts/download_onnxruntime.sh` from any working directory; it derives
+the repository root from its location. It needs Bash, `wget`, `sha256sum`, and
+Python 3.8+ (standard library only). Re-running validates the installed package
+without downloading. A failed download, checksum, validation, or extraction leaves
+a valid existing package untouched.
 
 The ONNX package is Linux x86-64 CPU only. Its extractor validates every zip
 member before extraction, extracts only the required native headers and Linux
@@ -53,3 +53,8 @@ Batch handling is tested with the 78-byte local fixture
 [`tests/data/identity_dynamic_batch_2.onnx`](../tests/data/identity_dynamic_batch_2.onnx),
 which has the same Identity graph with input and output shape `[batch, 2]`.
 SHA-256: `80223003d94fd150e521a10383ed582a2e290e4991e315dbde100a702ee60b47`.
+Non-Identity CPU inference and numerical reference tests use
+[`tests/data/mlp_dynamic_batch_128x256x128.onnx`](../tests/data/mlp_dynamic_batch_128x256x128.onnx),
+a deterministic `MatMul -> Relu -> MatMul` (`128 -> 256 -> 128`) fixture with
+shape `[batch, 128]`.
+SHA-256: `76704be8c21aea2e5a9f8a9595dfa49d8cc6d4e960187ff4f01f7558bcfcf8c5`.
