@@ -24,6 +24,12 @@ NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 PATTERNS = {"fixed-rate", "burst", "poisson", "closed-loop"}
 RUNS_PER_CONFIGURATION = 3
 MAX_OPEN_LOOP_CONCURRENCY = 64
+SERVER_STAGE_COLUMNS = {
+    "queue_wait": "server_queue_wait_ns",
+    "batch_wait": "server_batch_wait_ns",
+    "dispatch_wait": "server_dispatch_wait_ns",
+    "execution": "server_execution_ns",
+}
 
 
 def resolve_path(value: str, base: Path) -> Path:
@@ -339,6 +345,81 @@ def metric_summary(values: list[float]) -> dict[str, float | int] | None:
     }
 
 
+def timing_summary_ms(values_ns: list[int]) -> dict[str, float | int] | None:
+    if not values_ns:
+        return None
+    values_ms = [value / 1_000_000 for value in values_ns]
+    p50_ms = nearest_rank(values_ms, 0.50)
+    p95_ms = nearest_rank(values_ms, 0.95)
+    assert p50_ms is not None and p95_ms is not None
+    return {
+        "mean_ms": sum(values_ms) / len(values_ms),
+        "median_ms": median(values_ms),
+        "p50_ms": p50_ms,
+        "p95_ms": p95_ms,
+        "minimum_ms": min(values_ms),
+        "maximum_ms": max(values_ms),
+        "sample_count": len(values_ms),
+    }
+
+
+def read_server_measurements(csv_path: Path) -> dict[str, Any]:
+    """Summarize server-reported batch sizes and stage durations in a request CSV."""
+    batch_sizes: dict[str, int] = {}
+    stage_samples_ns: dict[str, list[int]] = {
+        stage: [] for stage in SERVER_STAGE_COLUMNS
+    }
+
+    with csv_path.open("r", newline="", encoding="utf-8") as source:
+        reader = csv.DictReader(source)
+        if reader.fieldnames is None:
+            raise ValueError("CSV has no header")
+        for line_number, row in enumerate(reader, start=2):
+            if (row.get("warmup") or "").strip().lower() == "true":
+                continue
+
+            batch_size_text = (row.get("server_batch_size") or "").strip()
+            if batch_size_text:
+                try:
+                    batch_size = int(batch_size_text)
+                except ValueError as error:
+                    raise ValueError(
+                        f"CSV line {line_number}: invalid server_batch_size"
+                    ) from error
+                if batch_size <= 0:
+                    raise ValueError(
+                        f"CSV line {line_number}: server_batch_size must be positive"
+                    )
+                key = str(batch_size)
+                batch_sizes[key] = batch_sizes.get(key, 0) + 1
+
+            for stage, column in SERVER_STAGE_COLUMNS.items():
+                value_text = (row.get(column) or "").strip()
+                if not value_text:
+                    continue
+                try:
+                    value_ns = int(value_text)
+                except ValueError as error:
+                    raise ValueError(
+                        f"CSV line {line_number}: invalid {column}"
+                    ) from error
+                if value_ns < 0:
+                    raise ValueError(
+                        f"CSV line {line_number}: {column} must be non-negative"
+                    )
+                stage_samples_ns[stage].append(value_ns)
+
+    return {
+        "actual_batch_size_histogram": dict(
+            sorted(batch_sizes.items(), key=lambda item: int(item[0]))
+        ),
+        "server_stage_timings_ms": {
+            stage: timing_summary_ms(values)
+            for stage, values in stage_samples_ns.items()
+        },
+    }
+
+
 def validate_run_artifacts(csv_path: Path, metadata_path: Path) -> None:
     with csv_path.open("r", newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
@@ -366,6 +447,10 @@ def aggregate_configuration(
     p95_values: list[float] = []
     p99_values: list[float] = []
     throughput_values: list[float] = []
+    batch_size_histogram: dict[str, int] = {}
+    server_stage_run_means: dict[str, list[float]] = {
+        stage: [] for stage in SERVER_STAGE_COLUMNS
+    }
 
     for result in successful:
         percentiles = result.get("latency_percentiles", {})
@@ -376,6 +461,11 @@ def aggregate_configuration(
         throughput = result.get("throughput_requests_per_second")
         if throughput is not None:
             throughput_values.append(throughput)
+        for size, count in result.get("actual_batch_size_histogram", {}).items():
+            batch_size_histogram[size] = batch_size_histogram.get(size, 0) + count
+        for stage, summary in result.get("server_stage_timings_ms", {}).items():
+            if summary is not None:
+                server_stage_run_means[stage].append(summary["mean_ms"])
 
     return {
         "name": name,
@@ -390,6 +480,13 @@ def aggregate_configuration(
                 "p99": metric_summary(p99_values),
             },
             "throughput_requests_per_second": metric_summary(throughput_values),
+            "actual_batch_size_histogram": dict(
+                sorted(batch_size_histogram.items(), key=lambda item: int(item[0]))
+            ),
+            "server_stage_mean_ms_across_runs": {
+                stage: metric_summary(values)
+                for stage, values in server_stage_run_means.items()
+            },
         },
     }
 
@@ -464,6 +561,12 @@ def run_experiment(
             detail = ""
             latency_percentiles: dict[str, float] = {}
             throughput: float | None = None
+            server_measurements: dict[str, Any] = {
+                "actual_batch_size_histogram": {},
+                "server_stage_timings_ms": {
+                    stage: None for stage in SERVER_STAGE_COLUMNS
+                },
+            }
 
             try:
                 run_dir.mkdir(parents=True, exist_ok=True)
@@ -497,6 +600,7 @@ def run_experiment(
                             load_generator_executable_sha256,
                         )
                         validate_run_artifacts(csv_path, metadata_path)
+                        server_measurements = read_server_measurements(csv_path)
                         latencies, throughput = load_metrics(csv_path)
                         if latencies:
                             latency_percentiles = {
@@ -542,6 +646,7 @@ def run_experiment(
                 "latency_percentiles": latency_percentiles,
                 "throughput_requests_per_second": throughput if status == "succeeded" else None,
                 "detail": detail,
+                **server_measurements,
             }
             if completed is not None:
                 result["exit_code"] = completed.returncode

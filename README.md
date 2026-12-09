@@ -733,7 +733,17 @@ The runner executes each named configuration three times and writes:
 
 - one `requests.csv` per repetition;
 - one `requests.csv.metadata.json` sidecar per CSV;
-- `experiment-summary.json` with run status and aggregates.
+- `experiment-summary.json` with run status and aggregates, including each
+  run's actual batch-size histogram and server-stage timing distributions.
+
+The batch-size histogram counts measured request rows by the actual batch size
+reported by the server; it excludes warmup rows and rows without a batch-size
+measurement. Each server-stage summary is calculated from the available
+per-request nanosecond fields and reports mean, median, p50, p95, minimum,
+maximum, and sample count in milliseconds. The configuration aggregate sums
+histogram counts across successful runs and summarizes each run's stage mean
+using median, minimum, maximum, and run count. These server timings are separate
+from the client-observed latency percentiles.
 
 Checked-in configurations are available for:
 

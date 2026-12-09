@@ -153,6 +153,22 @@ in [`../experiment-results/phase-d-registry-profile/RESULTS.md`](../experiment-r
 
 ## Metric interpretation
 
+The JSON experiment runner also writes a batch-size histogram and server-stage
+timing summary for each run. The histogram counts measured request rows by the
+server-reported actual batch size; it is request-weighted, not a count of batch
+events, and excludes warmup rows or rows without a batch-size observation.
+For each available server stage (`queue_wait`, `batch_wait`, `dispatch_wait`,
+and `execution`), the per-run summary reports mean, median, p50, p95, minimum,
+maximum, and sample count. CSV nanoseconds are converted to milliseconds.
+
+The configuration-level histogram sums request counts across successful runs.
+Its stage summary reports the median, minimum, and maximum of each successful
+run's stage mean, plus the number of runs contributing a value; it does not
+pool the individual timing samples across runs. These are server-reported
+intervals and remain distinct from the existing client-observed latency
+percentiles. Older CSVs without the stage or batch-size columns produce empty
+histograms or `null` stage summaries rather than fabricated measurements.
+
 The latency plot uses scheduled-arrival-to-client-observed-completion for
 successful dispatched measured requests. Server execution and pipeline
 intervals are available in the added CSV fields but are not what the latency
