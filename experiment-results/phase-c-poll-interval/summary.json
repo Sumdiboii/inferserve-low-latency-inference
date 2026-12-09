@@ -1,8 +1,8 @@
 {
   "configuration": {
-    "server": "/home/sumedhpimplikar/Desktop/InferServe/build/release/inferserve",
-    "load_generator": "/home/sumedhpimplikar/Desktop/InferServe/build/release/inferserve_load_generator",
-    "output_dir": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-c-poll-interval",
+    "server": "build/release/inferserve",
+    "load_generator": "build/release/inferserve_load_generator",
+    "output_dir": "experiment-results/phase-c-poll-interval",
     "intervals_ms": [
       1,
       5,
@@ -118,7 +118,7 @@
       "server_cpu_percent_of_one_core": 18.037896802025344,
       "client_cpu_percent_of_one_core": 31.195,
       "load_generator_exit_code": 0,
-      "csv": "poll-1ms-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-1ms-run-1/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -158,7 +158,7 @@
       "server_cpu_percent_of_one_core": 9.31007264086273,
       "client_cpu_percent_of_one_core": 16.19,
       "load_generator_exit_code": 0,
-      "csv": "poll-5ms-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-5ms-run-1/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -198,7 +198,7 @@
       "server_cpu_percent_of_one_core": 5.583967507640246,
       "client_cpu_percent_of_one_core": 9.925,
       "load_generator_exit_code": 0,
-      "csv": "poll-10ms-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-10ms-run-1/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -238,7 +238,7 @@
       "server_cpu_percent_of_one_core": 6.174792472788368,
       "client_cpu_percent_of_one_core": 11.005,
       "load_generator_exit_code": 0,
-      "csv": "poll-25ms-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-25ms-run-1/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -278,7 +278,7 @@
       "server_cpu_percent_of_one_core": 5.231169164028312,
       "client_cpu_percent_of_one_core": 9.444,
       "load_generator_exit_code": 0,
-      "csv": "poll-50ms-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-50ms-run-1/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -318,7 +318,7 @@
       "server_cpu_percent_of_one_core": 18.35058120571645,
       "client_cpu_percent_of_one_core": 32.917,
       "load_generator_exit_code": 0,
-      "csv": "poll-1ms-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-1ms-run-2/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -358,7 +358,7 @@
       "server_cpu_percent_of_one_core": 9.0098943122445,
       "client_cpu_percent_of_one_core": 15.159,
       "load_generator_exit_code": 0,
-      "csv": "poll-5ms-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-5ms-run-2/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -398,7 +398,7 @@
       "server_cpu_percent_of_one_core": 6.21905981206799,
       "client_cpu_percent_of_one_core": 10.774,
       "load_generator_exit_code": 0,
-      "csv": "poll-10ms-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-10ms-run-2/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -438,7 +438,7 @@
       "server_cpu_percent_of_one_core": 6.485557646696211,
       "client_cpu_percent_of_one_core": 10.537,
       "load_generator_exit_code": 0,
-      "csv": "poll-25ms-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-25ms-run-2/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -478,7 +478,7 @@
       "server_cpu_percent_of_one_core": 5.520375309375531,
       "client_cpu_percent_of_one_core": 9.368,
       "load_generator_exit_code": 0,
-      "csv": "poll-50ms-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-50ms-run-2/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -518,7 +518,7 @@
       "server_cpu_percent_of_one_core": 19.56754585788272,
       "client_cpu_percent_of_one_core": 32.958,
       "load_generator_exit_code": 0,
-      "csv": "poll-1ms-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-1ms-run-3/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -558,7 +558,7 @@
       "server_cpu_percent_of_one_core": 11.16876664612352,
       "client_cpu_percent_of_one_core": 18.885,
       "load_generator_exit_code": 0,
-      "csv": "poll-5ms-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-5ms-run-3/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -598,7 +598,7 @@
       "server_cpu_percent_of_one_core": 7.7589669853510985,
       "client_cpu_percent_of_one_core": 13.521,
       "load_generator_exit_code": 0,
-      "csv": "poll-10ms-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-10ms-run-3/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -638,7 +638,7 @@
       "server_cpu_percent_of_one_core": 6.170440844445968,
       "client_cpu_percent_of_one_core": 10.461,
       "load_generator_exit_code": 0,
-      "csv": "poll-25ms-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-25ms-run-3/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,
@@ -678,7 +678,7 @@
       "server_cpu_percent_of_one_core": 6.151144839099985,
       "client_cpu_percent_of_one_core": 10.355,
       "load_generator_exit_code": 0,
-      "csv": "poll-50ms-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-poll-interval/poll-50ms-run-3/requests.csv",
       "metrics": {
         "scheduled_arrivals": 300,
         "dispatched": 300,

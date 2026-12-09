@@ -15,8 +15,8 @@
           "name": "open-loop-500-rps-delay-1ms-concurrency-16",
           "repetition": 1,
           "status": "succeeded",
-          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-1/requests.csv",
-          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-1/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-1/requests.csv",
+          "metadata": "experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-1/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 10.754000000000019,
             "p95": 13.427000000000021,
@@ -30,8 +30,8 @@
           "name": "open-loop-500-rps-delay-1ms-concurrency-16",
           "repetition": 2,
           "status": "succeeded",
-          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-2/requests.csv",
-          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-2/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-2/requests.csv",
+          "metadata": "experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-2/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 10.842999999999961,
             "p95": 13.976000000000113,
@@ -45,8 +45,8 @@
           "name": "open-loop-500-rps-delay-1ms-concurrency-16",
           "repetition": 3,
           "status": "succeeded",
-          "csv": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-3/requests.csv",
-          "metadata": "/home/sumedhpimplikar/Desktop/InferServe/experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-3/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-3/requests.csv",
+          "metadata": "experiment-results/phase-10-release-1ms-open-vs-closed-decoupled/open-loop-500-rps-delay-1ms-concurrency-16/run-3/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 10.926000000000045,
             "p95": 13.623000000000047,

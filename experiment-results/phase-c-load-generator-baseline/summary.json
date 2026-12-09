@@ -1,6 +1,6 @@
 {
   "description": "HTTP load-generator calibration against an immediate-success local endpoint",
-  "load_generator": "/home/sumedhpimplikar/Desktop/InferServe/build/release/inferserve_load_generator",
+  "load_generator": "build/release/inferserve_load_generator",
   "load_generator_sha256": "2d40b3ba0b701ba50830cafdd95cf125fb80a09c4833400ad15db193480ae942",
   "load_generator_source_revision": "4937a3ad4dbf0f9fe8d42b049dbb9d3476f8a0cd",
   "host_platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
@@ -41,7 +41,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-250-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-250-run-1/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -76,7 +76,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-250-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-250-run-2/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -111,7 +111,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-250-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-250-run-3/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -146,7 +146,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-500-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-500-run-1/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -181,7 +181,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-500-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-500-run-2/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -216,7 +216,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-500-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-500-run-3/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -251,7 +251,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-1000-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-1000-run-1/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -286,7 +286,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-1000-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-1000-run-2/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -321,7 +321,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-1000-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-1000-run-3/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -356,7 +356,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-2000-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-2000-run-1/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -391,7 +391,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-2000-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-2000-run-2/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -426,7 +426,7 @@
       "endpoint_received_expected_requests": true,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-2000-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-2000-run-3/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -461,7 +461,7 @@
       "endpoint_received_expected_requests": false,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-4000-run-1/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-4000-run-1/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -496,7 +496,7 @@
       "endpoint_received_expected_requests": false,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-4000-run-2/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-4000-run-2/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,
@@ -531,7 +531,7 @@
       "endpoint_received_expected_requests": false,
       "endpoint_unexpected_requests": 0,
       "endpoint_response_write_failures": 0,
-      "csv": "rate-4000-run-3/requests.csv",
+      "csv": "experiment-results/phase-c-load-generator-baseline/rate-4000-run-3/requests.csv",
       "csv_metrics": {
         "total_rows": 2100,
         "warmup_rows": 100,

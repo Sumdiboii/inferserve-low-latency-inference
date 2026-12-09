@@ -860,16 +860,13 @@ the load-generator executors, transport, CSV export, dispatch lag, traffic
 patterns, and performance statistics. CTest also registers the Python parser
 and experiment-runner tests.
 
-Latest local verification (2026-12-03): all 131 discovered CTest tests passed
-in the Release validation build. The Python plot-parser tests passed 10/10 and
-experiment-runner tests passed 14/14. The standalone ONNX Runtime batch
-benchmark previously completed for batch sizes 1 and 3 with output checksum
-`3850.000000`; its one-run latency sample is recorded in
-[`benchmarks/README.md`](benchmarks/README.md). That microbenchmark is a smoke
-measurement and should not be treated as a portable performance baseline. The
-current configured test inventory discovers 138 CTest cases; the 2026-12-03
-result predates the latest concurrency test additions and is not a pass claim
-for all 138 cases.
+Latest local verification (2026-12-09): all 147 discovered CTest tests passed
+in the Release validation build, including the C++ and Python tests. The
+standalone ONNX Runtime batch benchmark previously completed for batch sizes 1
+and 3 with output checksum `3850.000000`; its one-run latency sample is
+recorded in [`benchmarks/README.md`](benchmarks/README.md). That microbenchmark
+is a smoke measurement and should not be treated as a portable performance
+baseline.
 The focused concurrency tests also passed under ThreadSanitizer after the
 backend serialization and atomic shutdown-flag changes. The ONNX Runtime
 binary is not sanitizer-instrumented, so this does not validate its internal
@@ -1042,6 +1039,7 @@ end-to-end throughput claim. Raw samples and reproduction details are in
 | --- | --- |
 | Completed | Serving-systems prototype: request lifecycle, bounded admission/dispatch, dynamic batching, ONNX Runtime CPU, HTTP completion polling, and open-/closed-loop load generation. |
 | Completed | Phase D performance evidence: frozen non-Identity MLP baseline, repeated polling/batching/worker comparisons, and focused backend and completion-registry profiles with raw artifacts. Results include one supported client-visible polling-tail improvement; batching and worker scaling showed no gain for this fixture. |
+| Completed | Phase E inspectable results: batch and server-stage summaries, client/server timing separation, run provenance, consistency checks, retained failed-run artifacts, and an aggregate `/metrics` endpoint. |
 | Deferred | Persistent HTTP connection reuse is documented but not benchmarked because the current server would pin one of its four HTTP workers while a client waits between polls. Broader models, backends, and workload/hardware combinations remain future work. |
 | Out of scope | Distributed serving, orchestration, autoscaling, and production deployment features. |
 

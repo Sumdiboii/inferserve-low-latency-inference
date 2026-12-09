@@ -15,8 +15,8 @@
           "name": "batching-enabled-2000-rps",
           "repetition": 1,
           "status": "succeeded",
-          "csv": "batching-enabled-2000-rps/run-1/requests.csv",
-          "metadata": "batching-enabled-2000-rps/run-1/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-11-batching-comparison/enabled/batching-enabled-2000-rps/run-1/requests.csv",
+          "metadata": "experiment-results/phase-11-batching-comparison/enabled/batching-enabled-2000-rps/run-1/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 10.65100000000001,
             "p95": 11.790999999999997,
@@ -30,8 +30,8 @@
           "name": "batching-enabled-2000-rps",
           "repetition": 2,
           "status": "succeeded",
-          "csv": "batching-enabled-2000-rps/run-2/requests.csv",
-          "metadata": "batching-enabled-2000-rps/run-2/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-11-batching-comparison/enabled/batching-enabled-2000-rps/run-2/requests.csv",
+          "metadata": "experiment-results/phase-11-batching-comparison/enabled/batching-enabled-2000-rps/run-2/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 10.671000000000006,
             "p95": 11.62299999999999,
@@ -45,8 +45,8 @@
           "name": "batching-enabled-2000-rps",
           "repetition": 3,
           "status": "succeeded",
-          "csv": "batching-enabled-2000-rps/run-3/requests.csv",
-          "metadata": "batching-enabled-2000-rps/run-3/requests.csv.metadata.json",
+          "csv": "experiment-results/phase-11-batching-comparison/enabled/batching-enabled-2000-rps/run-3/requests.csv",
+          "metadata": "experiment-results/phase-11-batching-comparison/enabled/batching-enabled-2000-rps/run-3/requests.csv.metadata.json",
           "latency_percentiles": {
             "p50": 10.69399999999996,
             "p95": 11.643,

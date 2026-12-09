@@ -256,7 +256,9 @@ offered load. See the capacity-claim evidence and interpretation in
 New summaries produced by `scripts/run_experiment.py` contain absolute `csv`
 and `metadata` paths because the runner resolves the output directory. Those
 paths are metadata only; plotting still consumes the CSV files supplied on the
-command line. Checked-in summaries may use relative paths for portability.
+command line. Checked-in aggregate summaries use repository-relative paths for
+portability; raw per-run metadata sidecars retain their captured environment
+provenance.
 
 Run its focused parser and plot-output tests with:
 
