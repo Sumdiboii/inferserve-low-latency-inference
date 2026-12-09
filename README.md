@@ -860,7 +860,7 @@ the load-generator executors, transport, CSV export, dispatch lag, traffic
 patterns, and performance statistics. CTest also registers the Python parser
 and experiment-runner tests.
 
-Latest local verification (2026-12-09): all 147 discovered CTest tests passed
+Latest local verification (2026-12-09): all 148 discovered CTest tests passed
 in the Release validation build, including the C++ and Python tests. The
 standalone ONNX Runtime batch benchmark previously completed for batch sizes 1
 and 3 with output checksum `3850.000000`; its one-run latency sample is
@@ -870,7 +870,9 @@ baseline.
 The focused concurrency tests also passed under ThreadSanitizer after the
 backend serialization and atomic shutdown-flag changes. The ONNX Runtime
 binary is not sanitizer-instrumented, so this does not validate its internal
-allocator accesses.
+allocator accesses. CI now runs the full CTest suite under AddressSanitizer
+and the server-labeled C++ tests under ThreadSanitizer; the latter builds the
+server with the pinned ONNX Runtime dependency enabled.
 
 Run the full configured test suite with:
 
@@ -916,6 +918,10 @@ real HTTP and ONNX Runtime path. Its experiment configuration, repeated
 measurements, source and environment metadata, and interpretation are recorded
 in [`phase-d-baseline/RESULTS.md`](experiment-results/phase-d-baseline/RESULTS.md).
 It is a small local reference workload, not a server-capacity claim.
+
+Phase F adds correctness and sanitizer coverage; it does not add new
+performance measurements. The performance conclusions below remain tied to
+the Phase D workloads and their stated limitations.
 
 A five-pair comparison on that same real-model workload found that 1 ms
 completion polling reduced median client-observed p95 by 7.835 ms (about
@@ -1040,6 +1046,7 @@ end-to-end throughput claim. Raw samples and reproduction details are in
 | Completed | Serving-systems prototype: request lifecycle, bounded admission/dispatch, dynamic batching, ONNX Runtime CPU, HTTP completion polling, and open-/closed-loop load generation. |
 | Completed | Phase D performance evidence: frozen non-Identity MLP baseline, repeated polling/batching/worker comparisons, and focused backend and completion-registry profiles with raw artifacts. Results include one supported client-visible polling-tail improvement; batching and worker scaling showed no gain for this fixture. |
 | Completed | Phase E inspectable results: batch and server-stage summaries, client/server timing separation, run provenance, consistency checks, retained failed-run artifacts, and an aggregate `/metrics` endpoint. |
+| In progress | Phase F correctness safeguards: full-suite ASan CI, server-test TSan CI, direct transport and worker-configuration coverage, summary outcome reconciliation, and regression coverage for malformed input, queue pressure, backend failures, timeouts, and shutdown draining. CI sanitizer results will be recorded after the workflows run. |
 | Deferred | Persistent HTTP connection reuse is documented but not benchmarked because the current server would pin one of its four HTTP workers while a client waits between polls. Broader models, backends, and workload/hardware combinations remain future work. |
 | Out of scope | Distributed serving, orchestration, autoscaling, and production deployment features. |
 

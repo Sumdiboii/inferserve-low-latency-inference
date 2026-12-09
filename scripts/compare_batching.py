@@ -144,6 +144,18 @@ def run_once(args: argparse.Namespace, condition: tuple[int, int], repetition: i
 
 
 def summarize_condition(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    if not runs:
+        raise ValueError("cannot summarize a batch condition without runs")
+
+    for run in runs:
+        metrics = run["metrics"]
+        outcome_count = metrics["successes"] + metrics["failures"] + metrics["undispatched"]
+        if metrics["scheduled_arrivals"] != outcome_count:
+            raise ValueError("scheduled arrivals do not match successes, failures, and undispatched")
+        batch_observations = sum(metrics["actual_batch_size_histogram"].values())
+        if batch_observations > metrics["successes"]:
+            raise ValueError("batch-size histogram exceeds successful inference count")
+
     metric_names = ("p50", "p95", "p99")
     latency = {
         key: percentile(
@@ -184,6 +196,7 @@ def summarize_condition(runs: list[dict[str, Any]]) -> dict[str, Any]:
                 int(size) for run in runs for size in run["metrics"]["actual_batch_size_histogram"]
             })
         },
+        "total_scheduled_arrivals": sum(run["metrics"]["scheduled_arrivals"] for run in runs),
         "total_successes": sum(run["metrics"]["successes"] for run in runs),
         "total_failures": sum(run["metrics"]["failures"] for run in runs),
         "total_undispatched": sum(run["metrics"]["undispatched"] for run in runs),

@@ -217,7 +217,7 @@ if(BUILD_TESTING)
 
     include(GoogleTest)
     if(INFERSERVE_BUILD_SERVER)
-        gtest_discover_tests(inferserve_tests)
+        gtest_discover_tests(inferserve_tests PROPERTIES LABELS "server")
     endif()
     gtest_discover_tests(inferserve_load_generator_tests PROPERTIES LABELS "load-generator")
 endif()

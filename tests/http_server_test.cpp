@@ -202,6 +202,23 @@ TEST(HttpServer, RegistersHealthAndInferenceEndpoints)
     EXPECT_FALSE(rejection_was_queued);
 }
 
+TEST(HttpServer, RejectsMalformedInferenceJsonWithoutQueueingRequest)
+{
+    inferserve::RequestAdmission admission(1);
+    inferserve::HttpServer server(admission, 0);
+    std::thread server_thread([&server] { server.run(); });
+
+    const std::string response = post_infer(server.port(), "{\"input\":[1.5,,3.0]}");
+    inferserve::Request queued(inferserve::RequestId(0), {});
+    const bool was_queued = admission.try_pop(queued);
+    server.stop();
+    server_thread.join();
+
+    EXPECT_NE(response.find("HTTP/1.1 400 Bad Request"), std::string::npos);
+    EXPECT_NE(response.find("invalid inference input"), std::string::npos);
+    EXPECT_FALSE(was_queued);
+}
+
 TEST(HttpServer, ExposesRuntimeMetricsSnapshot)
 {
     inferserve::RuntimeMetrics metrics;
