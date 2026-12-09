@@ -764,6 +764,15 @@ CPU, and runtime settings. A synthetic run has a null model hash. If no valid
 metadata sidecar was produced, that embedded field remains null while the
 declared configuration and source provenance are still available.
 
+The runner checks each CSV's non-empty request-row total against the configured
+`count`, and its warmup-row total against `warmup_count`. A mismatch marks that
+run failed. Run and configuration summaries expose request, warmup, measured,
+and batch-size-observation counts. The histogram total must equal the number of
+measured rows with a reported batch size; measured rows without one are counted
+separately. Configuration and top-level row totals include valid CSV artifacts
+from successful runs, while request failures recorded as CSV rows remain part
+of those row totals.
+
 Checked-in configurations are available for:
 
 - [`phase-10-1-onnx-on.json`](experiments/phase-10-1-onnx-on.json)

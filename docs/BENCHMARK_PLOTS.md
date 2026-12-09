@@ -91,6 +91,14 @@ effective run configuration, and load-generator executable. Its
 compiler, OS, CPU, and runtime settings. The sidecar path remains available in
 `metadata`; if no valid sidecar was produced, embedded load-generator metadata
 is null while declared configuration and source provenance remain present.
+The runner verifies that every non-empty CSV request row is accounted for by
+the configured `count`, and that marked warmup rows match `warmup_count`; a
+mismatch marks the run failed. Run and aggregate summaries report request,
+warmup, measured, and batch-size-observation counts. For each successful run,
+the batch histogram sum must equal the batch-size-observation count, which may
+be lower than measured request rows when the server did not report batch size.
+Configuration and top-level row totals include valid artifacts from successful
+runs and retain failed request rows that appear in those CSVs.
 
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and

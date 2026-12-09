@@ -365,9 +365,16 @@ def timing_summary_ms(values_ns: list[int]) -> dict[str, float | int] | None:
     }
 
 
-def read_server_measurements(csv_path: Path) -> dict[str, Any]:
+def read_server_measurements(
+    csv_path: Path,
+    expected_request_count: int | None = None,
+    expected_warmup_count: int | None = None,
+) -> dict[str, Any]:
     """Summarize server-reported batch sizes and stage durations in a request CSV."""
     batch_sizes: dict[str, int] = {}
+    request_row_count = 0
+    warmup_request_row_count = 0
+    batch_size_observation_count = 0
     stage_samples_ns: dict[str, list[int]] = {
         stage: [] for stage in SERVER_STAGE_COLUMNS
     }
@@ -377,7 +384,12 @@ def read_server_measurements(csv_path: Path) -> dict[str, Any]:
         if reader.fieldnames is None:
             raise ValueError("CSV has no header")
         for line_number, row in enumerate(reader, start=2):
-            if (row.get("warmup") or "").strip().lower() == "true":
+            if not any((value or "").strip() for value in row.values()):
+                continue
+            request_row_count += 1
+            is_warmup = (row.get("warmup") or "").strip().lower() == "true"
+            if is_warmup:
+                warmup_request_row_count += 1
                 continue
 
             batch_size_text = (row.get("server_batch_size") or "").strip()
@@ -394,6 +406,7 @@ def read_server_measurements(csv_path: Path) -> dict[str, Any]:
                     )
                 key = str(batch_size)
                 batch_sizes[key] = batch_sizes.get(key, 0) + 1
+                batch_size_observation_count += 1
 
             for stage, column in SERVER_STAGE_COLUMNS.items():
                 value_text = (row.get(column) or "").strip()
@@ -411,7 +424,30 @@ def read_server_measurements(csv_path: Path) -> dict[str, Any]:
                     )
                 stage_samples_ns[stage].append(value_ns)
 
+    if expected_request_count is not None and request_row_count != expected_request_count:
+        raise ValueError(
+            "CSV request row count does not match configured count: "
+            f"expected {expected_request_count}, found {request_row_count}"
+        )
+    if expected_warmup_count is not None and warmup_request_row_count != expected_warmup_count:
+        raise ValueError(
+            "CSV warmup row count does not match configured warmup_count: "
+            f"expected {expected_warmup_count}, found {warmup_request_row_count}"
+        )
+    measured_request_row_count = request_row_count - warmup_request_row_count
+    if sum(batch_sizes.values()) != batch_size_observation_count:
+        raise ValueError("batch-size histogram count does not match observed batch-size rows")
+    if batch_size_observation_count > measured_request_row_count:
+        raise ValueError("batch-size observations exceed measured request rows")
+
     return {
+        "request_row_count": request_row_count,
+        "warmup_request_row_count": warmup_request_row_count,
+        "measured_request_row_count": measured_request_row_count,
+        "batch_size_observation_count": batch_size_observation_count,
+        "measured_rows_without_batch_size": (
+            measured_request_row_count - batch_size_observation_count
+        ),
         "actual_batch_size_histogram": dict(
             sorted(batch_sizes.items(), key=lambda item: int(item[0]))
         ),
@@ -450,6 +486,10 @@ def aggregate_configuration(
     p95_values: list[float] = []
     p99_values: list[float] = []
     throughput_values: list[float] = []
+    request_row_count = 0
+    warmup_request_row_count = 0
+    measured_request_row_count = 0
+    batch_size_observation_count = 0
     batch_size_histogram: dict[str, int] = {}
     server_stage_run_means: dict[str, list[float]] = {
         stage: [] for stage in SERVER_STAGE_COLUMNS
@@ -464,11 +504,22 @@ def aggregate_configuration(
         throughput = result.get("throughput_requests_per_second")
         if throughput is not None:
             throughput_values.append(throughput)
+        request_row_count += result.get("request_row_count", 0)
+        warmup_request_row_count += result.get("warmup_request_row_count", 0)
+        measured_request_row_count += result.get("measured_request_row_count", 0)
+        batch_size_observation_count += result.get("batch_size_observation_count", 0)
         for size, count in result.get("actual_batch_size_histogram", {}).items():
             batch_size_histogram[size] = batch_size_histogram.get(size, 0) + count
         for stage, summary in result.get("server_stage_timings_ms", {}).items():
             if summary is not None:
                 server_stage_run_means[stage].append(summary["mean_ms"])
+
+    if sum(batch_size_histogram.values()) != batch_size_observation_count:
+        raise ValueError("aggregate batch histogram does not match batch-size observation total")
+    if measured_request_row_count != request_row_count - warmup_request_row_count:
+        raise ValueError("aggregate measured request total does not match request and warmup rows")
+    if batch_size_observation_count > measured_request_row_count:
+        raise ValueError("aggregate batch-size observations exceed measured request rows")
 
     return {
         "name": name,
@@ -483,6 +534,13 @@ def aggregate_configuration(
                 "p99": metric_summary(p99_values),
             },
             "throughput_requests_per_second": metric_summary(throughput_values),
+            "request_row_count": request_row_count,
+            "warmup_request_row_count": warmup_request_row_count,
+            "measured_request_row_count": measured_request_row_count,
+            "batch_size_observation_count": batch_size_observation_count,
+            "measured_rows_without_batch_size": (
+                measured_request_row_count - batch_size_observation_count
+            ),
             "actual_batch_size_histogram": dict(
                 sorted(batch_size_histogram.items(), key=lambda item: int(item[0]))
             ),
@@ -566,6 +624,11 @@ def run_experiment(
             client_observed_latency_ms: dict[str, float] = {}
             throughput: float | None = None
             server_measurements: dict[str, Any] = {
+                "request_row_count": 0,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 0,
+                "batch_size_observation_count": 0,
+                "measured_rows_without_batch_size": 0,
                 "actual_batch_size_histogram": {},
                 "server_stage_timings_ms": {
                     stage: None for stage in SERVER_STAGE_COLUMNS
@@ -621,7 +684,15 @@ def run_experiment(
                         run_provenance["load_generator_metadata"] = validate_run_artifacts(
                             csv_path, metadata_path
                         )
-                        server_measurements = read_server_measurements(csv_path)
+                        server_measurements = read_server_measurements(
+                            csv_path,
+                            expected_request_count=require_integer(run, "count", name),
+                            expected_warmup_count=require_integer(
+                                {"warmup_count": run.get("warmup_count", 0)},
+                                "warmup_count",
+                                name,
+                            ),
+                        )
                         latencies, throughput = load_metrics(csv_path)
                         if latencies:
                             client_observed_latency_ms = {
@@ -687,6 +758,22 @@ def run_experiment(
         "configuration_count": len(runs),
         "successful_runs": successful_runs,
         "failed_runs": failed_runs,
+        "request_row_count": sum(
+            configuration["aggregate"]["request_row_count"]
+            for configuration in configurations
+        ),
+        "warmup_request_row_count": sum(
+            configuration["aggregate"]["warmup_request_row_count"]
+            for configuration in configurations
+        ),
+        "measured_request_row_count": sum(
+            configuration["aggregate"]["measured_request_row_count"]
+            for configuration in configurations
+        ),
+        "batch_size_observation_count": sum(
+            configuration["aggregate"]["batch_size_observation_count"]
+            for configuration in configurations
+        ),
         "configurations": configurations,
     }
     summary_path = output_dir / "experiment-summary.json"

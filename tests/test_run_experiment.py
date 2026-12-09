@@ -26,8 +26,17 @@ class ExperimentRunnerTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            measurements = read_server_measurements(csv_path)
+            measurements = read_server_measurements(
+                csv_path,
+                expected_request_count=3,
+                expected_warmup_count=1,
+            )
 
+        self.assertEqual(measurements["request_row_count"], 3)
+        self.assertEqual(measurements["warmup_request_row_count"], 1)
+        self.assertEqual(measurements["measured_request_row_count"], 2)
+        self.assertEqual(measurements["batch_size_observation_count"], 2)
+        self.assertEqual(measurements["measured_rows_without_batch_size"], 0)
         self.assertEqual(measurements["actual_batch_size_histogram"], {"2": 2})
         queue_wait = measurements["server_stage_timings_ms"]["queue_wait"]
         self.assertEqual(queue_wait["mean_ms"], 2.0)
@@ -49,6 +58,16 @@ class ExperimentRunnerTest(unittest.TestCase):
             measurements["server_stage_timings_ms"]["execution"]["mean_ms"],
             4.0,
         )
+
+    def test_server_measurement_summary_rejects_request_count_mismatch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "requests.csv"
+            csv_path.write_text(
+                "warmup,server_batch_size\nfalse,1\nfalse,1\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "expected 3, found 2"):
+                read_server_measurements(csv_path, expected_request_count=3)
 
     def test_server_measurement_summary_rejects_invalid_values(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -327,6 +346,10 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 "client_observed_latency_ms": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
                 "throughput_requests_per_second": 100.0,
                 "actual_batch_size_histogram": {"1": 2},
+                "request_row_count": 3,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 3,
+                "batch_size_observation_count": 2,
                 "server_stage_timings_ms": {
                     "queue_wait": {"mean_ms": 1.0},
                 },
@@ -336,6 +359,10 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 "client_observed_latency_ms": {"p50": 20.0, "p95": 30.0, "p99": 40.0},
                 "throughput_requests_per_second": 120.0,
                 "actual_batch_size_histogram": {"2": 2},
+                "request_row_count": 3,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 3,
+                "batch_size_observation_count": 2,
                 "server_stage_timings_ms": {
                     "queue_wait": {"mean_ms": 3.0},
                 },
@@ -345,6 +372,10 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 "client_observed_latency_ms": {"p50": 15.0, "p95": 25.0, "p99": 35.0},
                 "throughput_requests_per_second": 110.0,
                 "actual_batch_size_histogram": {"1": 1},
+                "request_row_count": 3,
+                "warmup_request_row_count": 0,
+                "measured_request_row_count": 3,
+                "batch_size_observation_count": 1,
                 "server_stage_timings_ms": {
                     "queue_wait": {"mean_ms": 2.0},
                 },
@@ -371,6 +402,10 @@ Path(str(csv_path) + ".metadata.json").write_text(
             "1": 3,
             "2": 2,
         })
+        self.assertEqual(summary["aggregate"]["request_row_count"], 9)
+        self.assertEqual(summary["aggregate"]["measured_request_row_count"], 9)
+        self.assertEqual(summary["aggregate"]["batch_size_observation_count"], 5)
+        self.assertEqual(summary["aggregate"]["measured_rows_without_batch_size"], 4)
         self.assertEqual(
             summary["aggregate"]["server_stage_mean_ms_across_runs"]["queue_wait"],
             {"median": 2.0, "minimum": 1.0, "maximum": 3.0, "sample_count": 3},
@@ -398,6 +433,20 @@ Path(str(csv_path) + ".metadata.json").write_text(
         self.assertEqual(summary["aggregate"]["client_observed_latency_ms"]["p50"]["median"], 20.0)
         self.assertEqual(summary["aggregate"]["throughput_requests_per_second"]["median"], 120.0)
 
+    def test_aggregate_rejects_histogram_total_mismatch(self):
+        with self.assertRaisesRegex(ValueError, "aggregate batch histogram"):
+            aggregate_configuration(
+                "inconsistent",
+                [{
+                    "status": "succeeded",
+                    "actual_batch_size_histogram": {"1": 2},
+                    "batch_size_observation_count": 1,
+                    "request_row_count": 2,
+                    "measured_request_row_count": 2,
+                    "warmup_request_row_count": 0,
+                }],
+            )
+
     def test_machine_summary_artifact_is_written(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -424,6 +473,10 @@ Path(str(csv_path) + ".metadata.json").write_text(
             summary = json.loads(summary_path.read_text(encoding="utf-8"))
             self.assertEqual(summary["status"], "complete")
             self.assertEqual(summary["successful_runs"], 3)
+            self.assertEqual(summary["request_row_count"], 9)
+            self.assertEqual(summary["warmup_request_row_count"], 0)
+            self.assertEqual(summary["measured_request_row_count"], 9)
+            self.assertEqual(summary["batch_size_observation_count"], 9)
             self.assertEqual(summary["configurations"][0]["status"], "complete")
             configuration = summary["configurations"][0]
             self.assertIn("client_observed_latency_ms", configuration["aggregate"])
@@ -432,6 +485,9 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 configuration["aggregate"]["actual_batch_size_histogram"],
                 {"1": 6, "2": 3},
             )
+            self.assertEqual(configuration["aggregate"]["request_row_count"], 9)
+            self.assertEqual(configuration["aggregate"]["measured_request_row_count"], 9)
+            self.assertEqual(configuration["aggregate"]["batch_size_observation_count"], 9)
             self.assertEqual(
                 configuration["aggregate"]["server_stage_mean_ms_across_runs"]["queue_wait"],
                 {"median": 2.0, "minimum": 2.0, "maximum": 2.0, "sample_count": 3},
@@ -444,6 +500,9 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 {"p50", "p95", "p99"},
             )
             self.assertEqual(run_summary["actual_batch_size_histogram"], {"1": 2, "2": 1})
+            self.assertEqual(run_summary["request_row_count"], 3)
+            self.assertEqual(run_summary["measured_request_row_count"], 3)
+            self.assertEqual(run_summary["batch_size_observation_count"], 3)
             self.assertEqual(
                 run_summary["server_stage_timings_ms"]["execution"]["sample_count"],
                 3,
