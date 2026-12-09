@@ -70,6 +70,14 @@ Backend numerical correctness is checked directly against reference outputs;
 keeping output serialization out of the measurement API avoids conflating
 inference correctness with transport payload behavior.
 
+The runtime also exposes `GET /metrics`, a thread-safe aggregate snapshot
+containing queue-wait sample count and total, dispatched batch counts by size,
+execution sample count and total, and admission-rejected request count. Timing
+totals are reported in nanoseconds. Counters accumulate from process startup, so clients
+can compare snapshots around a workload to calculate deltas; the endpoint does
+not reset counters and is not intended for high-frequency scraping. Per-request
+CSV remains the source for individual latency distributions.
+
 ```mermaid
 flowchart TD
     Received[Request received] --> State{Server state}

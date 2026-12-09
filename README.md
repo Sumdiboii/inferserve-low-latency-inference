@@ -95,7 +95,7 @@ performance, or general batching speedup.
 | Batch dispatch | A bounded dispatch queue separates batch formation from execution. |
 | Worker pool | A configurable worker pool (default 1) drains dispatched batches and invokes one shared backend instance; `--worker-count` sets its size. |
 | Backend abstraction | The same runtime can use controlled synthetic work or real ONNX Runtime CPU inference. |
-| HTTP server | A thin adapter accepts `/infer` requests and exposes completion through `/results/{request_id}`. |
+| HTTP server | A thin adapter accepts `/infer`, exposes completion through `/results/{request_id}`, and serves aggregate runtime metrics at `/metrics`. |
 | Independent load generation | Fixed-rate, burst, and Poisson patterns are available; fixed-rate is the Phase 10 open-loop workload. |
 | Decoupled HTTP open-loop execution | Admission submission and terminal completion polling use separate worker pools; `--concurrency` controls each pool (default 4, maximum 64). |
 | Closed-loop generation | A one-outstanding-request mode waits for completion before scheduling the next request. |
@@ -171,7 +171,7 @@ The implementation details and design boundaries are documented in
 | Backend interface | Define inference ownership | Scheduling is outside the backend; `infer()` receives a complete batch | [`backend.hpp`](include/inferserve/backend.hpp) |
 | Synthetic backend | Controlled non-model work | Useful for queueing experiments; it must not be presented as model inference | [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp) |
 | ONNX Runtime backend | Real CPU model execution | Pinned ONNX Runtime 1.20.1, one shared session, dynamic batch packing/scattering | [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) |
-| HTTP adapter | Translate HTTP to core operations | `/infer` acknowledges admission; `/results/{id}` returns completion state | [`http_server.cpp`](src/http_server.cpp) |
+| HTTP adapter | Translate HTTP to core operations | `/infer` acknowledges admission; `/results/{id}` returns completion state; `/metrics` returns aggregate runtime counters | [`http_server.cpp`](src/http_server.cpp) |
 | Load generator | Produce traffic and measurements | Configurable open-loop HTTP submission and polling pools; closed-loop mode has one outstanding request | [`open_loop_executor.cpp`](src/load_generator/open_loop_executor.cpp), [`closed_loop_executor.cpp`](src/load_generator/closed_loop_executor.cpp) |
 
 ## System requirements and supported behavior
@@ -329,6 +329,14 @@ The generator sends `/infer`, receives the request ID, and polls
 TCP connection, so the measured completion latency includes connection and
 polling overhead.
 
+The server also exposes a process-wide aggregate snapshot at
+`GET /metrics`. It returns queue-wait and execution sample counts and total
+nanoseconds, dispatched batch counts keyed by batch size, and admission
+rejections. Values accumulate since process start and are snapshots of the
+server runtime; they are not per-experiment counters. Query this endpoint
+before and after a workload to compare deltas. It is intended for inspection,
+not high-frequency polling, and does not replace per-request CSV data.
+
 ### Load-generator patterns
 
 ```text
@@ -369,7 +377,7 @@ shutdown. `--worker-count <N>` configures the inference pool and defaults to
 | Batching | [`batcher.hpp`](include/inferserve/batcher.hpp) | Compatible requests are grouped up to the configured size/deadline. |
 | Dispatch and execution | [`batch_dispatch_queue.hpp`](include/inferserve/batch_dispatch_queue.hpp), [`batch_worker_pool.hpp`](include/inferserve/batch_worker_pool.hpp) | Separates forming a batch from running it. |
 | Backend boundary | [`backend.hpp`](include/inferserve/backend.hpp), [`synthetic_backend.hpp`](include/inferserve/synthetic_backend.hpp), [`onnx_runtime_backend.hpp`](include/inferserve/onnx_runtime_backend.hpp) | One shared backend is borrowed by the worker pool. |
-| HTTP | [`http_server.cpp`](src/http_server.cpp) | Four client worker threads, `/infer`, and `/results/{id}` routes. |
+| HTTP | [`http_server.cpp`](src/http_server.cpp) | Four client worker threads, `/infer`, `/results/{id}`, and `/metrics` routes. |
 | Load generation | [`traffic_pattern.cpp`](src/load_generator/traffic_pattern.cpp), [`open_loop_executor.cpp`](src/load_generator/open_loop_executor.cpp), [`closed_loop_executor.cpp`](src/load_generator/closed_loop_executor.cpp) | Scheduling is outside server state. |
 | Transport and statistics | [`http_transport.cpp`](src/load_generator/http_transport.cpp), [`performance_stats.cpp`](src/load_generator/performance_stats.cpp), [`dispatch_lag.cpp`](src/load_generator/dispatch_lag.cpp) | Completion polling, latency, throughput, failures, and send lag. |
 

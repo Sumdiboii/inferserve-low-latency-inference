@@ -28,7 +28,7 @@ ServerRuntime::ServerRuntime(Backend& backend, std::uint16_t port,
       max_batch_delay_(max_batch_delay),
       worker_count_(worker_count),
       backend_(backend),
-      server_(admission_, port, &completion_registry_)
+      server_(admission_, port, &completion_registry_, &metrics_)
 {
 }
 
