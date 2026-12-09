@@ -773,6 +773,15 @@ separately. Configuration and top-level row totals include valid CSV artifacts
 from successful runs, while request failures recorded as CSV rows remain part
 of those row totals.
 
+Failed attempts remain in each configuration's `runs` array with their exit
+code, failure detail, CSV/metadata paths, and booleans showing whether each
+artifact exists. A configuration is `incomplete` unless all three repetitions
+succeed; `successful_runs` and `failed_runs` are explicit. Aggregate latency,
+throughput, and server timings use successful runs only, so review the
+incomplete status and failed-run entries alongside aggregate values. Partial
+CSV and metadata files from a failed attempt remain available at the reported
+paths.
+
 Checked-in configurations are available for:
 
 - [`phase-10-1-onnx-on.json`](experiments/phase-10-1-onnx-on.json)

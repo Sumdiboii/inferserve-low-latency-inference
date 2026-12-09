@@ -117,9 +117,7 @@ csv_path = Path(args[csv_index + 1])
 request_count = int(args[1])
 warmup_count = int(args[args.index("--warmup-count") + 1])
 
-if "fail-run" in str(csv_path):
-    print("intentional load-generator failure", file=sys.stderr)
-    raise SystemExit(7)
+fail_after_artifacts = "fail-run" in str(csv_path)
 
 csv_path.parent.mkdir(parents=True, exist_ok=True)
 rows = [
@@ -140,6 +138,9 @@ Path(str(csv_path) + ".metadata.json").write_text(
     '"operating_system": "fixture"}, "cpu_model": "fixture CPU"}\\n',
     encoding="utf-8",
 )
+if fail_after_artifacts:
+    print("intentional load-generator failure", file=sys.stderr)
+    raise SystemExit(7)
 """,
             encoding="utf-8",
         )
@@ -179,6 +180,24 @@ Path(str(csv_path) + ".metadata.json").write_text(
             )
             self.assertEqual(results[6]["exit_code"], 7)
             self.assertIn("intentional load-generator failure", results[6]["detail"])
+            failed_run_dir = root / "results" / "fail-run" / "run-1"
+            self.assertTrue((failed_run_dir / "requests.csv").is_file())
+            self.assertTrue((failed_run_dir / "requests.csv.metadata.json").is_file())
+            self.assertTrue(results[6]["csv_available"])
+            self.assertTrue(results[6]["metadata_available"])
+            self.assertEqual(results[6]["status"], "failed")
+            summary = json.loads(
+                (root / "results" / "experiment-summary.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(summary["status"], "incomplete")
+            self.assertEqual(summary["successful_runs"], 6)
+            self.assertEqual(summary["failed_runs"], 3)
+            fail_configuration = next(
+                item for item in summary["configurations"] if item["name"] == "fail-run"
+            )
+            self.assertEqual(fail_configuration["status"], "incomplete")
+            self.assertEqual(fail_configuration["successful_runs"], 0)
+            self.assertEqual(fail_configuration["failed_runs"], 3)
             for name in ("burst-one", "fixed-two"):
                 for repetition in range(1, 4):
                     run_dir = root / "results" / name / f"run-{repetition}"

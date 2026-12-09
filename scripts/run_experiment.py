@@ -526,6 +526,7 @@ def aggregate_configuration(
         "status": "complete" if len(successful) == RUNS_PER_CONFIGURATION else "incomplete",
         "expected_runs": RUNS_PER_CONFIGURATION,
         "successful_runs": len(successful),
+        "failed_runs": len(run_results) - len(successful),
         "runs": run_results,
         "aggregate": {
             "client_observed_latency_ms": {
@@ -735,6 +736,8 @@ def run_experiment(
                 "status": status,
                 "csv": str(csv_path),
                 "metadata": str(metadata_path),
+                "csv_available": csv_path.is_file(),
+                "metadata_available": metadata_path.is_file(),
                 "client_observed_latency_ms": client_observed_latency_ms,
                 "throughput_requests_per_second": throughput if status == "succeeded" else None,
                 "detail": detail,

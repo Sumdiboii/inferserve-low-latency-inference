@@ -99,6 +99,13 @@ the batch histogram sum must equal the batch-size-observation count, which may
 be lower than measured request rows when the server did not report batch size.
 Configuration and top-level row totals include valid artifacts from successful
 runs and retain failed request rows that appear in those CSVs.
+Failed attempts remain in each configuration's run list with exit code,
+failure detail, artifact paths, and per-artifact availability flags. A
+configuration is complete only when all three repetitions succeed; its
+successful and failed run counts are both explicit. Aggregate performance
+metrics use successful runs only. Partial CSV or metadata files produced by a
+failed attempt remain available at the reported paths and do not turn the run
+into a success.
 
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and
