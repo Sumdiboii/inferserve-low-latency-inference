@@ -73,6 +73,17 @@ configuration, and the load-generator executable hash. Build/source hashes
 identify the state used to produce the artifact but do not by themselves make a
 dirty tree reconstructable; preserve the corresponding source changes as well.
 
+Experiment summaries use separate names for client- and server-side timing.
+Each run's `client_observed_latency_ms` contains p50/p95/p99 measured from
+scheduled arrival until the client observes completion. It includes client
+dispatch delay, HTTP exchanges, and completion-poll detection. The separate
+`server_stage_timings_ms` field summarizes queue wait, batch wait, dispatch
+wait, and execution values reported by the server in the request CSV. CSV
+values are nanoseconds; summary values are milliseconds. Do not add server
+stage durations to the client latency or describe them as client latency.
+Configuration aggregates retain the same distinction with
+`client_observed_latency_ms` and `server_stage_mean_ms_across_runs`.
+
 The script uses only the Python standard library. It writes `latency_percentiles.svg`
 (p50, p95, and p99 scheduled-arrival-to-completion latency in milliseconds) and
 `throughput.svg` (successful measured requests per measured outcome-window

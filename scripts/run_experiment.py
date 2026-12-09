@@ -453,7 +453,7 @@ def aggregate_configuration(
     }
 
     for result in successful:
-        percentiles = result.get("latency_percentiles", {})
+        percentiles = result.get("client_observed_latency_ms", {})
         if percentiles:
             p50_values.append(percentiles["p50"])
             p95_values.append(percentiles["p95"])
@@ -474,7 +474,7 @@ def aggregate_configuration(
         "successful_runs": len(successful),
         "runs": run_results,
         "aggregate": {
-            "latency_ms": {
+            "client_observed_latency_ms": {
                 "p50": metric_summary(p50_values),
                 "p95": metric_summary(p95_values),
                 "p99": metric_summary(p99_values),
@@ -559,7 +559,7 @@ def run_experiment(
             csv_path = run_dir / "requests.csv"
             metadata_path = Path(str(csv_path) + ".metadata.json")
             detail = ""
-            latency_percentiles: dict[str, float] = {}
+            client_observed_latency_ms: dict[str, float] = {}
             throughput: float | None = None
             server_measurements: dict[str, Any] = {
                 "actual_batch_size_histogram": {},
@@ -603,18 +603,18 @@ def run_experiment(
                         server_measurements = read_server_measurements(csv_path)
                         latencies, throughput = load_metrics(csv_path)
                         if latencies:
-                            latency_percentiles = {
+                            client_observed_latency_ms = {
                                 "p50": nearest_rank(latencies, 0.50),
                                 "p95": nearest_rank(latencies, 0.95),
                                 "p99": nearest_rank(latencies, 0.99),
                             }
-                            latency_percentiles = {
+                            client_observed_latency_ms = {
                                 key: value
-                                for key, value in latency_percentiles.items()
+                                for key, value in client_observed_latency_ms.items()
                                 if value is not None
                             }
                         else:
-                            latency_percentiles = {}
+                            client_observed_latency_ms = {}
                     except (OSError, ValueError) as error:
                         status = "failed"
                         detail = f"invalid successful run artifacts: {error}"
@@ -623,7 +623,7 @@ def run_experiment(
                     detail = completed.stderr.strip()
                     if not detail:
                         detail = f"missing artifacts: {', '.join(missing)}" if missing else "load generator failed"
-                    latency_percentiles = {}
+                    client_observed_latency_ms = {}
                     throughput = None
             except (ValueError, OSError) as error:
                 completed = None
@@ -631,7 +631,7 @@ def run_experiment(
                 status = "failed"
                 all_succeeded = False
                 detail = str(error)
-                latency_percentiles = {}
+                client_observed_latency_ms = {}
                 throughput = None
 
             if status == "failed":
@@ -643,7 +643,7 @@ def run_experiment(
                 "status": status,
                 "csv": str(csv_path),
                 "metadata": str(metadata_path),
-                "latency_percentiles": latency_percentiles,
+                "client_observed_latency_ms": client_observed_latency_ms,
                 "throughput_requests_per_second": throughput if status == "succeeded" else None,
                 "detail": detail,
                 **server_measurements,

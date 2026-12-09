@@ -323,7 +323,7 @@ Path(str(csv_path) + ".metadata.json").write_text(
         run_results = [
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
+                "client_observed_latency_ms": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
                 "throughput_requests_per_second": 100.0,
                 "actual_batch_size_histogram": {"1": 2},
                 "server_stage_timings_ms": {
@@ -332,7 +332,7 @@ Path(str(csv_path) + ".metadata.json").write_text(
             },
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 20.0, "p95": 30.0, "p99": 40.0},
+                "client_observed_latency_ms": {"p50": 20.0, "p95": 30.0, "p99": 40.0},
                 "throughput_requests_per_second": 120.0,
                 "actual_batch_size_histogram": {"2": 2},
                 "server_stage_timings_ms": {
@@ -341,7 +341,7 @@ Path(str(csv_path) + ".metadata.json").write_text(
             },
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 15.0, "p95": 25.0, "p99": 35.0},
+                "client_observed_latency_ms": {"p50": 15.0, "p95": 25.0, "p99": 35.0},
                 "throughput_requests_per_second": 110.0,
                 "actual_batch_size_histogram": {"1": 1},
                 "server_stage_timings_ms": {
@@ -354,7 +354,7 @@ Path(str(csv_path) + ".metadata.json").write_text(
 
         self.assertEqual(summary["status"], "complete")
         self.assertEqual(summary["successful_runs"], 3)
-        self.assertEqual(summary["aggregate"]["latency_ms"]["p50"], {
+        self.assertEqual(summary["aggregate"]["client_observed_latency_ms"]["p50"], {
             "median": 15.0,
             "minimum": 10.0,
             "maximum": 20.0,
@@ -379,13 +379,13 @@ Path(str(csv_path) + ".metadata.json").write_text(
         run_results = [
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
+                "client_observed_latency_ms": {"p50": 10.0, "p95": 20.0, "p99": 30.0},
                 "throughput_requests_per_second": 100.0,
             },
-            {"status": "failed", "latency_percentiles": {}, "throughput_requests_per_second": None},
+            {"status": "failed", "client_observed_latency_ms": {}, "throughput_requests_per_second": None},
             {
                 "status": "succeeded",
-                "latency_percentiles": {"p50": 30.0, "p95": 40.0, "p99": 50.0},
+                "client_observed_latency_ms": {"p50": 30.0, "p95": 40.0, "p99": 50.0},
                 "throughput_requests_per_second": 140.0,
             },
         ]
@@ -394,7 +394,7 @@ Path(str(csv_path) + ".metadata.json").write_text(
 
         self.assertEqual(summary["status"], "incomplete")
         self.assertEqual(summary["successful_runs"], 2)
-        self.assertEqual(summary["aggregate"]["latency_ms"]["p50"]["median"], 20.0)
+        self.assertEqual(summary["aggregate"]["client_observed_latency_ms"]["p50"]["median"], 20.0)
         self.assertEqual(summary["aggregate"]["throughput_requests_per_second"]["median"], 120.0)
 
     def test_machine_summary_artifact_is_written(self):
@@ -420,6 +420,8 @@ Path(str(csv_path) + ".metadata.json").write_text(
             self.assertEqual(summary["successful_runs"], 3)
             self.assertEqual(summary["configurations"][0]["status"], "complete")
             configuration = summary["configurations"][0]
+            self.assertIn("client_observed_latency_ms", configuration["aggregate"])
+            self.assertNotIn("latency_ms", configuration["aggregate"])
             self.assertEqual(
                 configuration["aggregate"]["actual_batch_size_histogram"],
                 {"1": 6, "2": 3},
@@ -429,6 +431,12 @@ Path(str(csv_path) + ".metadata.json").write_text(
                 {"median": 2.0, "minimum": 2.0, "maximum": 2.0, "sample_count": 3},
             )
             run_summary = configuration["runs"][0]
+            self.assertIn("client_observed_latency_ms", run_summary)
+            self.assertNotIn("latency_percentiles", run_summary)
+            self.assertEqual(
+                set(run_summary["client_observed_latency_ms"]),
+                {"p50", "p95", "p99"},
+            )
             self.assertEqual(run_summary["actual_batch_size_histogram"], {"1": 2, "2": 1})
             self.assertEqual(
                 run_summary["server_stage_timings_ms"]["execution"]["sample_count"],

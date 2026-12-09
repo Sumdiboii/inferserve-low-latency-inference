@@ -736,14 +736,23 @@ The runner executes each named configuration three times and writes:
 - `experiment-summary.json` with run status and aggregates, including each
   run's actual batch-size histogram and server-stage timing distributions.
 
+The summary keeps timing scopes in separate fields. Per-run
+`client_observed_latency_ms` contains p50, p95, and p99 from scheduled arrival
+to observed completion; this includes client dispatch delay, HTTP exchanges,
+and completion-poll detection. Per-run `server_stage_timings_ms` summarizes
+server-reported queue wait, batch wait, dispatch wait, and execution durations
+from the request CSV. Those fields are nanoseconds in the CSV and milliseconds
+in the summary. Server-stage timings are not components to add to or substitute
+for client-observed latency.
+
 The batch-size histogram counts measured request rows by the actual batch size
 reported by the server; it excludes warmup rows and rows without a batch-size
-measurement. Each server-stage summary is calculated from the available
-per-request nanosecond fields and reports mean, median, p50, p95, minimum,
-maximum, and sample count in milliseconds. The configuration aggregate sums
-histogram counts across successful runs and summarizes each run's stage mean
-using median, minimum, maximum, and run count. These server timings are separate
-from the client-observed latency percentiles.
+measurement. Each server-stage summary reports mean, median, p50, p95, minimum,
+maximum, and sample count. Configuration aggregates keep the scopes distinct:
+`client_observed_latency_ms` summarizes each successful run's latency
+percentiles, while `server_stage_mean_ms_across_runs` summarizes successful
+runs' server-stage means. The histogram sums measured request rows across
+successful runs.
 
 Checked-in configurations are available for:
 
